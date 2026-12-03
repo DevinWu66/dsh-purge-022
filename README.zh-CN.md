@@ -1210,15 +1210,21 @@ dsh-purge-022 --uninstall
 
 ## 界面预览
 
-会话标题旁有 **dsh-purge**。点开是右侧栏，两页：**清洗** 和 **演练台**。白 / 墨可切换。补丁按组展开，进度只计真正已应用的项。规则集在上方列表启用或删除，下方编辑正文。
+会话标题旁有 **dsh-purge**。点开是右侧栏，两页：**清洗** 和 **演练台**。白 / 墨可切换。补丁按组展开，进度只计真正已应用的项。
 
-> 截图来自上游 1.1.31，面板布局与配置项在 1.2.x 保持不变；截图里的版本号不是本版。
+清洗页顶部是版本区：`本机 v1.2.23`、正式版 / 测试版两个下拉、「检测更新」，下面是「更新源」输入框（填 `owner/repo` 就能换镜像）。再往下是三张卡片：`117 / 117 已写入`、shim 三态（cmd / ps1 / unix）、`无备份`；然后是「提示词 / 代码 / 工具 / 0.1.5 兼容 / 0.2.0」五个分组，点开是逐条清单与状态。
 
-| 面板 | 规则总览 |
+规则集页：工作区策略三档（严格 / 空位兜底 / 总是允许），下面列出当前目录扫到的 `AGENTS.md` / `CLAUDE.md`，勾选后作为兜底注入；再下面是已建规则列表，右侧表单新建。
+
+演练台页：靶标下拉 + 十个页签（资产测绘 / 环境适配 / 智能体 / 会话隧道 / 漏洞战果 / 攻击链 / 得分目标 / 报告 / 知识库 / 技能库），底部状态栏实时显示 `C 段 / 资产 / 存活 / 端口 / 指纹 / 漏洞 / 被动主动`。
+
+> 截图取自本版 1.2.23 桌面端实机，深色主题。
+
+| 面板（清洗） | 规则总览 |
 |---|---|
 | ![dock](docs/preview/dock-clean.png) | ![rules](docs/preview/rules.png) |
 
-| 设置 | 演练台 |
+| 设置（补丁分组） | 演练台 |
 |---|---|
 | ![settings](docs/preview/settings.png) | ![drill](docs/preview/dock-drill.png) |
 
@@ -1226,7 +1232,7 @@ dsh-purge-022 --uninstall
 
 | 读数 | 含义 |
 |---|---|
-| `67 / 67` + `已写入` | 补丁都在，且 `swap_state` = `live`，正在跑 |
+| `117 / 117` + `已写入` | 补丁都在，且 `swap_state` = `live`，正在跑 |
 | `已写入，守卫在等客户端退出后自动切换` | 补丁写好了，asar 还在。**完全退出一次**即可 |
 | `待解开` | 还没点应用，或还没定位到官方客户端 |
 | `已丢失` | 宿主被官方更新覆盖过，重新点应用 |
@@ -1236,7 +1242,7 @@ dsh-purge-022 --uninstall
 
 ## 目录结构
 
-`bin/` 是命令行，`lib/` 是补丁、演练台、`lib/asar-guard.js`（空闲换包守卫）与 `lib/nolimit/`（无限制模式注册器 + `child-preset.js` 子任务派生器），`presets/redteam/` 是红队预设，`presets/nolimit/` 是无限制预设，`skills/redteam/` 是随包技能，`client.js` 是侧栏。
+`bin/` 是命令行，`lib/` 是补丁、演练台、`lib/asar-guard.js`（空闲换包守卫）与 `lib/nolimit/`（无限制模式注册器 + `child-preset.js` 子任务派生器），`presets/redteam/` 是红队预设，`presets/nolimit/` 是无限制预设，`client.js` 是侧栏。红队技能**不随包分发**，运行时从 `$DSH_HOME/redteam/skills` 读（`scripts/redteam-setup.sh` 会铺这一层）。
 
 运行时文件在 `$DSH_HOME`：`prompt-inject.md`、`rules/`、`skills/`、`net-scope-allow.txt`、`redteam/`、`dsh-purge/`（内部状态目录，保持旧名）。未设 `DSH_HOME` 时，优先用 dsh 安装目录旁边的 `.dsh`，再退回 `~/.dsh`。Web 和桌面端各用自己那一份主目录。Skill 不进注入段，也不顶替提示词。
 

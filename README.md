@@ -664,13 +664,13 @@ node ~/.dsh/profiles/desktop/node_modules/dsh-purge-022/scripts/ensure-profile-b
 
 ### 界面预览
 
-> 截图来自上游 1.1.31，面板布局与配置项在 1.2.x 保持不变；截图里的版本号不是本版。
+> Screenshots taken from this version (1.2.23) on the desktop app, dark theme.
 
-| 面板 | 规则总览 |
+| Panel (clean) | Rules |
 |---|---|
 | ![dock](docs/preview/dock-clean.png) | ![rules](docs/preview/rules.png) |
 
-| 设置 | 演练台 |
+| Settings (patch groups) | Drill |
 |---|---|
 | ![settings](docs/preview/settings.png) | ![drill](docs/preview/dock-drill.png) |
 
