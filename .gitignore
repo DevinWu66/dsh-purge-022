@@ -1,0 +1,16 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+
+# 发布产物不进球库 —— 与 GitHub Release 资产重复存放会白占仓库体积
+*.tgz
+SHA256SUMS-*
+dist/
+
+# 红队技能库不进公开仓库 —— 23 份可操作手册，含反连一行、webshell 工具箱等，
+# 放上公开仓库是上一个账号被封的直接原因。本地开发保留，发布时同步到 $DSH_HOME/redteam/skills。
+skills/redteam/
+
+# 内部申诉手册 —— 记录账号被封的处理过程，不适合放在公开仓库
+docs/appeal-instructions.md
