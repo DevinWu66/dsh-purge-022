@@ -190,7 +190,7 @@ ok("有恢复默认按钮", /t\("repo\.reset"\)/.test(clientSrc));
 console.log("\n[9] 依赖与兼容");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
 ok("没有新增 dependencies", !pkg.dependencies || Object.keys(pkg.dependencies).length === 0, JSON.stringify(pkg.dependencies));
-ok("engines.dsh 仍钉住 0.2.2", String(pkg.engines?.dsh || "").includes("0.2.2"), String(pkg.engines?.dsh));
+ok("engines.dsh 钉住 0.3.0 线（1.2.24 起适配 0.3.0-rc.2）", String(pkg.engines?.dsh || "").includes("0.3.0-rc.2"), String(pkg.engines?.dsh));
 const updateSrc = fs.readFileSync(path.join(ROOT, "lib", "update.js"), "utf8");
 ok("没有任何地方再裸用 REPO", !/\$\{REPO\}/.test(updateSrc));
 ok("activeRepo 被 URL 模板使用", (updateSrc.match(/\$\{activeRepo\(\)\}/g) || []).length >= 13, String((updateSrc.match(/\$\{activeRepo\(\)\}/g) || []).length));

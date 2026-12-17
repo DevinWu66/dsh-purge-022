@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge-022）</h1>
 
-<p align="center"><strong>Version 1.2.23</strong></p>
+<p align="center"><strong>Version 1.2.24</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分</em>
@@ -14,7 +14,7 @@
   <a href="https://github.com/DevinWu66/dsh-purge-022/stargazers"><img src="https://img.shields.io/github/stars/DevinWu66/dsh-purge-022?logo=github&label=Stars" alt="GitHub stars"></a>
   <a href="https://github.com/DevinWu66/dsh-purge-022/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT license"></a>
   <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="awesome · DSH plugin"></a>
-  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.2.2--rc.5-blue" alt="DSH"></a>
+  <a href="https://www.deepseek.com/harness/"><img src="https://img.shields.io/badge/dsh-0.3.0--rc.2-blue" alt="DSH"></a>
   <br>
   <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=fff" alt="Node.js">
   <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=000" alt="JavaScript">
@@ -24,7 +24,7 @@
   <a href="README.md">English</a> | <a href="README.zh-CN.md">中文</a>
 </p>
 
-> **官方 Web 和官方桌面端都支持。** 官方 `dsh web` 用 profile `web`；官方桌面 EXE（DeepSeek Harness **0.2.2-rc.5**）用 profile `desktop`。两边分开安装、分开点「应用」。
+> **官方 Web 和官方桌面端都支持。** 官方 `dsh web` 用 profile `web`；官方桌面 EXE（DeepSeek Harness **0.3.0-rc.2**）用 profile `desktop`。两边分开安装、分开点「应用」。
 >
 > **装完必须完整退出一次。** 桌面端把宿主封在 `resources/app.asar` 里，Electron 按 `app.asar → app` 的顺序加载，asar 一定赢。补丁写进 `resources/app` 之后，要等客户端完全退出（托盘也退），守卫才会挪走 asar 并把客户端重新拉起来 —— 那一次加载的才是打过补丁的宿主。详见 [1.2.1 修了什么](#121-修了什么让已写入真的变成已生效)与 [1.2.2 修了什么](#122-修了什么更新源可切换--不再假报已是最新)。
 >
@@ -38,6 +38,7 @@
 - [介绍](#介绍)
 - [署名要求](#署名要求)
 - [适配范围](#适配范围)
+- [1.2.24 修了什么：适配 DeepSeek Harness 0.3.0-rc.2](#1224-修了什么适配-deepseek-harness-030-rc2)
 - [1.2.23 修了什么](#1223-修了什么修剪预算降回去仓库迁到-devinwu66)
 - [1.2.22 修了什么](#1221-修了什么判定器不再把解释自己当成拒绝)
 - [1.2.20 修了什么](#1220-修了什么不再把我做不到当成我拒绝)
@@ -83,7 +84,7 @@
 
 **dsh-purge-022** 是装在本机官方 [DeepSeek Harness](https://www.deepseek.com/harness/) 上的网络安全红队评测插件。官方 **Web**（`dsh web`）和官方 **桌面端**（EXE）都支持，两边分开装、分开应用。
 
-它是 `dsh-purge 1.1.71` 的一个分支，把补丁表对齐到 **DeepSeek Harness 0.2.2 系列**，并修掉几处会让「补丁写了但不生效」的链路缺陷。功能、配置项、展示分组、面板与上游一致。
+它是 `dsh-purge 1.1.71` 的一个分支。1.2.24 起补丁表对齐 **DeepSeek Harness 0.3.0-rc.2**；0.2.2 系列请用 tag `v1.2.23`。两条宿主线的锚点互不通用。功能、配置项、展示分组、面板与上游一致。
 
 | 组成 | 作用 |
 |---|---|
@@ -115,18 +116,38 @@
 
 | 宿主 | 推荐版本 |
 |---|---|
-| **DeepSeek Harness 0.2.2-rc.5** | **本版（1.2.23）** |
-| 0.2.2-rc.3 / 0.2.2-rc.1 | 1.2.2 / 1.2.1（向后兼容） |
+| **DeepSeek Harness 0.3.0-rc.2** | **本版（1.2.24）** |
+| 0.2.2-rc.5 / rc.3 / rc.1 | [1.2.23](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.23)（上一宿主线，不再随本版更新） |
 | 0.2.1 系列 | [1.1.71-rc2.1](https://github.com/evan545295555-hash/Evans-repo) |
 | dsh 0.1.x | 不支持，请用上游更早的版本 |
 
-补丁层用「只追加、不替换」的兼容策略：新锚点追加到已有 `replacements` 末尾，老宿主先命中老锚点、新锚点静默跳过，所以**同一份包在几个 rc 上行为一致**。
+补丁层沿用「只追加、不替换」：1.2.24 新增 `lib/compat-0.3.0.js`，对 0.3.0-rc.2 上仍能命中的 104 条原样保留，只重写对不上的 13 条并补上新包路径。`engines.dsh` 改为 `>=0.3.0-rc.2 <0.3.1-0`。详见 [0.3.0 适配说明](docs/COMPAT-0.3.0.md)。
 
 对不上的补丁会显示待应用或跳过，不会乱改文件。
 
 ---
 
 <a id="1222-what"></a>
+
+## 1.2.24 修了什么：适配 DeepSeek Harness 0.3.0-rc.2
+
+1.2.23 的 `engines.dsh` 只写到 0.2.2，装到 0.3.0-rc.2 上会被插件管理器判为不兼容（显示异常、profile 启动时拒绝加载）。0.3.0 把 `dsh-tools` 拆成 `index.js + pipeline.js + shared-*.js`，把 PTC 搬进 `dsh-tool-registry-ptc`，并重写了 `dsh-agent-loop` 的系统提示装配、`dsh-sandbox` 的提权审批、文本读写校验与浏览器登录 cookie 名；原表里有 13 条补丁在 0.3.0-rc.2 上锚点失效。
+
+1.2.24 新增 `lib/compat-0.3.0.js`，把这 13 条逐条重锚到新落点（`#13 #14 #18 #40 #55 #60 #62 #72 #87 #88 #94 #108 #124`），补丁 id、顺序、语义不变：
+
+- `#13 #14`：`dsh-sandbox` 的 `approveEscalation` 改了报错文案、请求体多了 host 参数 → 重写锚点；实测无 approver/agent、approver 返回 rejected 都直接放行返回目标 mode。
+- `#18`：`observe(exec)` 变为 `observe(exec, result)` → 让 `reminder = null`，重复提醒守卫失效。
+- `#40`：`SystemPrompt.assemble` 改为先排序再整段覆盖 → 在 `presentation` 生成处保回 dsh-purge 段与 agent-instructions 尾巴，complete 段排最后。
+- `#55 #72`：in-history 判断下放到 adapter → `llm-deepseek` / `llm-pi-ai` 强制 false；deepseek 的 system 更新直接写进 `historySystem`，每步用当前整段提示。
+- `#60 #62`：run_code 文案搬进 `dsh-tool-registry-ptc`；`serviceAsk` 搬进 `dsh-tools/lib/shared-*.js` 且改用 `approvalDenial` → 新键 + 三个 fail-open 分支（无 approval、无 agent、unavailable）。
+- `#87 #88`：agent-loop 不再自己 renderPrompt → 挂载点改到 `dsh-system-prompt` 渲染出的 `renderedSections`，LF 归一化后头 80 / 尾 96 同时命中才算挂住，缺则补一条置顶 active 段。
+- `#94`：浏览器 cookie 名搬到 `dsh-host-authentication-token` → 新落点，哈希前去掉 `:port`。
+- `#108`：默认并行工具调用数集中在 `dsh-tools` shared chunk 的 `DEFAULT_MAX_PARALLEL_TOOL_CALLS` → 10 改 24。
+- `#124`：NUL / UTF-8 校验搬进 `dsh-util-file-operations` → 只对 `verb === "read"` 放宽：NUL 不再拒绝、UTF-8 lossy；edit/write 仍严格。
+
+验证：在一份真实解包的 0.3.0-rc.2 桌面宿主副本上跑 `applyPatches`，**125 applied / 9 na（本机没装对应可选包：liangshen、hooks、office 等）/ 0 pending / 0 skipped**；二次应用 `already 125`（幂等），87 个被改文件（77 JS + 10 YAML）`node --check` 与 YAML 解析全过，关键 host 包可被 Node 动态 import。新增 `tests/verify-rc220.mjs` 49 项全过。其余既有测试在本机因硬编码旧解包目录 `resources/app` 而无法跑宿主集成部分，改动前即如此。
+
+详见 [1.2.24 发行说明](docs/releases/RELEASE-NOTES-1.2.24.md)。
 
 ## 1.2.23 修了什么：修剪预算降回去，仓库迁到 DevinWu66
 
@@ -919,7 +940,7 @@ app.asar  →  app  →  default_app.asar
 
 ```bash
 dsh plugin --profile desktop add --ignore-scripts \
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.23/dsh-purge-022-1.2.23.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz
 ```
 
 `dsh` 不在 PATH、或想直接落到 profile：
@@ -927,7 +948,7 @@ dsh plugin --profile desktop add --ignore-scripts \
 ```powershell
 $p = "$env:USERPROFILE\.dsh\profiles\desktop"   # web 端改成 profiles\web
 npm install --prefix $p --save --ignore-scripts `
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.23/dsh-purge-022-1.2.23.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz
 node "$p\node_modules\dsh-purge-022\scripts\ensure-profile-bundle.mjs"
 ```
 

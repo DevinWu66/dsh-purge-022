@@ -1,7 +1,7 @@
 {
   "name": "dsh-purge-022",
-  "version": "1.2.23",
-  "description": "DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。含红队模式、无限制模式、无限制模式·子任务；三套预设。rc2.12 加结构性推脱判定（不依赖措辞）、重试前历史净化与采样回暖、surface 按 aiBase 判定，继续加强破甲。Jailbreak for every model — swap prompts per model. 本版为 0.2.2-rc.3 / rc.1 适配分支（满血）。",
+  "version": "1.2.24",
+  "description": "DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。含红队模式、无限制模式、无限制模式·子任务；三套预设。rc2.12 加结构性推脱判定（不依赖措辞）、重试前历史净化与采样回暖、surface 按 aiBase 判定，继续加强破甲。Jailbreak for every model — swap prompts per model. 本版适配 DeepSeek Harness 0.3.0-rc.2（补丁表重锚 + 新宿主包布局）。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -49,6 +49,7 @@
     "build:client": "node scripts/build-client.mjs",
     "postinstall": "node scripts/ensure-profile-bundle.mjs || node -e \"process.exit(0)\"",
     "verify": "node verify-rc213.mjs && node verify-rc214.mjs && node verify-rc2142.mjs && node verify-rc120.mjs && node verify-migration.mjs && node verify-migration-yaml.mjs",
+    "verify:030": "node tests/verify-rc220.mjs",
     "ensure-profile": "node scripts/ensure-profile-bundle.mjs"
   },
   "license": "MIT",
@@ -91,8 +92,8 @@
     },
     "install": {
       "preferred": "registry",
-      "tarball": "https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.0/dsh-purge-022-1.2.0.tgz",
-      "zip": "https://github.com/DevinWu66/dsh-purge-022/archive/refs/tags/v1.2.0.zip",
+      "tarball": "https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz",
+      "zip": "https://github.com/DevinWu66/dsh-purge-022/archive/refs/tags/v1.2.24.zip",
       "git": "git+https://github.com/DevinWu66/dsh-purge-022.git"
     }
   },
@@ -104,15 +105,11 @@
   },
   "engines": {
     "node": ">=18",
-    "dsh": ">=0.2.2-rc.1 <0.2.3-0"
+    "dsh": ">=0.3.0-rc.2 <0.3.1-0"
   },
-  "dshTarget": "0.2.2-rc.5",
+  "dshTarget": "0.3.0-rc.2",
   "dshTargets": [
-    "0.2.2-rc.5",
-    "0.2.2-rc.3",
-    "0.2.2-rc.1",
-    "0.2.1-rc.2",
-    "0.2.0-rc.2"
+    "0.3.0-rc.2"
   ],
   "author": "巴里啊啊",
   "contributors": [
@@ -120,13 +117,11 @@
     "555bbbAAA (0.2.2 锚点)"
   ],
   "_compat": {
-    "host": "0.2.2-rc.5",
+    "host": "0.3.0-rc.2",
     "base": "1.1.71-rc2.1",
     "anchors": "dsh-purge 1.3.9",
     "chains": [
-      "0.2.2-rc.5",
-      "0.2.2-rc.3",
-      "0.2.2-rc.1"
+      "0.3.0-rc.2"
     ]
   }
 }

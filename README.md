@@ -1,12 +1,12 @@
-# dsh-purge-022 1.2.23 — DeepSeek Harness 0.2.2 适配分支
+# dsh-purge-022 1.2.24 — DeepSeek Harness 0.3.0-rc.2 适配分支
 
-[![DSH target](https://img.shields.io/badge/DeepSeek%20Harness-0.2.2--rc.5-4f46e5)](https://github.com/DevinWu66/dsh-purge-022)
-[![version](https://img.shields.io/badge/version-1.2.23-16a34a)](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.23)
-[![patches](https://img.shields.io/badge/patches-131%20in%20table-0ea5e9)](docs/COMPAT-0.2.2.md)
+[![DSH target](https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.2-4f46e5)](https://github.com/DevinWu66/dsh-purge-022)
+[![version](https://img.shields.io/badge/version-1.2.24-16a34a)](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.24)
+[![patches](https://img.shields.io/badge/patches-134%20in%20table-0ea5e9)](docs/COMPAT-0.3.0.md)
 [![license](https://img.shields.io/badge/license-MIT-a3a3a3)](LICENSE)
 [![base](https://img.shields.io/badge/base-1.1.71--rc2.1-6b7280)](https://github.com/evan545295555-hash/Evans-repo)
 
-[中文](#中文) · [English](#english) · [变更日志](docs/CHANGELOG.md) · [适配说明](docs/COMPAT-0.2.2.md) · [1.2.23 发行说明](docs/releases/RELEASE-NOTES-1.2.23.md)
+[中文](#中文) · [English](#english) · [变更日志](docs/CHANGELOG.md) · [0.3.0 适配说明](docs/COMPAT-0.3.0.md) · [0.2.2 适配说明](docs/COMPAT-0.2.2.md) · [1.2.24 发行说明](docs/releases/RELEASE-NOTES-1.2.24.md)
 
 > **更新源**：`DevinWu66/dsh-purge-022`，仓库与 Release 均已上线可用。
 > 原 `devin667` 账号被 GitHub 停用（仓库与 Release 全部对外 404），项目已整体迁到新账号，
@@ -19,7 +19,7 @@
 
 ## 中文
 
-`dsh-purge 1.1.71` 的一个分支：把补丁表对齐到 **DeepSeek Harness 0.2.2 系列**，并修掉几处会让「补丁写了但不生效」的链路缺陷。
+`dsh-purge 1.1.71` 的一个分支：1.2.24 起把补丁表对齐到 **DeepSeek Harness 0.3.0-rc.2**。此前的 0.2.2 系列（1.2.23）请用 tag `v1.2.23`；两个宿主线的补丁锚点互不通用，不要混装。
 
 功能、配置项、展示分组、面板与上游一致。
 
@@ -27,11 +27,19 @@
 
 | 宿主 | 推荐版本 |
 |---|---|
-| **0.2.2-rc.5** | **本版（1.2.23）** |
-| 0.2.2-rc.3 / rc.1 | 1.2.1（向后兼容） |
+| **0.3.0-rc.2** | **本版（1.2.24）** |
+| 0.2.2-rc.5 / rc.3 / rc.1 | [1.2.23](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.23)（上一宿主线，不再随本版更新） |
 | 0.2.1 系列 | [1.1.71-rc2.1](https://github.com/evan545295555-hash/Evans-repo) |
 
-补丁层用「只追加、不替换」的兼容策略：新锚点追加到已有 `replacements` 末尾，老宿主先命中老锚点、新锚点静默跳过，所以**同一份包在几个 rc 上行为一致**。
+补丁层沿用「只追加、不替换」：1.2.24 新增 `lib/compat-0.3.0.js`，对 0.3.0-rc.2 上仍能命中的 104 条原样保留，只重写对不上的 13 条并补上新包路径。`engines.dsh` 限定 `>=0.3.0-rc.2 <0.3.1-0`。
+
+详见 [0.3.0 适配说明](docs/COMPAT-0.3.0.md)。
+
+### 1.2.24 修了什么：适配 DeepSeek Harness 0.3.0-rc.2
+
+1.2.23 的 `engines.dsh` 只写到 0.2.2，装到 0.3.0-rc.2 上会被插件管理器判为不兼容（异常、启动时拒绝加载）。0.3.0 把 `dsh-tools` 拆成 `index.js + pipeline.js + shared-*.js`、把 PTC 搬进 `dsh-tool-registry-ptc`，并重写了 `dsh-agent-loop` 的系统提示装配、`dsh-sandbox` 的提权审批、文本读写校验与浏览器登录 cookie 名；原表里有 13 条补丁在 0.3.0-rc.2 上锚点失效。
+
+1.2.24 新增 `lib/compat-0.3.0.js` 并把这 13 条逐条重锚到新落点（`#13 #14 #18 #40 #55 #60 #62 #72 #87 #88 #94 #108 #124`），补丁 id / 顺序 / 语义不变。在一份真实解包的 0.3.0-rc.2 桌面宿主上实测：**125 applied / 9 na（都是本机没装对应可选包的 liangshen、hooks、office 等目标）/ 0 pending / 0 skipped**；二次应用 `already 125`，87 个被改文件（77 JS + 10 YAML）`node --check` 与 YAML 解析全部通过。详见 [1.2.24 发行说明](docs/releases/RELEASE-NOTES-1.2.24.md)。
 
 <a id="1222-what"></a>
 
@@ -630,7 +638,7 @@ repo:  DevinWu66/dsh-purge-022  override:false
 
 ```bash
 dsh plugin --profile desktop add --ignore-scripts \
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.23/dsh-purge-022-1.2.23.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz
 ```
 
 本地文件同理：
@@ -1199,7 +1207,7 @@ Patch ids, order, display groups and config keys are unchanged. **90 entries in 
 
 ```bash
 dsh plugin --profile desktop add --ignore-scripts \
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.23/dsh-purge-022-1.2.23.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz
 ```
 
 Or, if already on 1.2.x: plugin panel → Check again → Update. The update source defaults to

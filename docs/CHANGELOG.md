@@ -1,3 +1,38 @@
+## v1.2.24 — 2026-12-18
+
+适配 **DeepSeek Harness 0.3.0-rc.2**。1.2.23 装在 rc.2 上会被插件管理器判为不兼容（`engines.dsh` 只写到 `<0.2.3-0`，profile 启动时拒绝加载）。
+
+**声明**：`engines.dsh` → `>=0.3.0-rc.2 <0.3.1-0`；`dshTarget` / `dshTargets` / `_compat.host` → `0.3.0-rc.2`；`dsh.install` 的 tarball/zip 指向 v1.2.24；版本 → `1.2.24`。0.2.2 线留在 v1.2.23，两条宿主线的锚点与 `file` 落点不通用。
+
+**补丁表**：新增 `lib/compat-0.3.0.js`，在 `applyCompat023` 之后执行。补丁 id / 顺序 / 显示分组 / 配置项 / 语义一律未动，134 条中 104 条在 0.3.0-rc.2 源码上原样命中，只对 13 条重锚：
+
+| # | 补丁 | 0.3.0 的变化 | 处置 |
+|---|---|---|---|
+| 13 | ESCALATION_WIDENING_EXEMPT | `approveEscalation` 第三条检查改成 `unsupported sandbox escalation from … to …` + 错误码，前面多一条相等/更窄直接放行 | 追加新的三行 `throw new SandboxEscalationError(...)` 锚点，整块换成原「escalation bypass」注释 |
+| 14 | ESCALATION_GRANT_UNCONDITIONAL | `approver.request({...})` 的 `reason` 变 host-aware 三元式，`displayReason` 多传 `host` | 追加整块新锚点，替换为带 `approver/agent` 存在性判断的三元式，缺失时 `"allowed-once"` |
+| 18 | REPEAT_TOOL_REMINDER_DISABLED | `observe(exec)` → `observe(exec, result)`，hook 文本对不上 | 新锚点 `const reminder = observe(exec, result);` → `const reminder = null;`（下一行 `if (!reminder) return downstream` 让守卫失效） |
+| 40 | COMPLETE_PROMPT_KEEP_INJECT | `assemble` 改为 `transformed` → `presentation`（排序）→ 有 `completeSection` 时 `presentation.sections = [completeSection]` | 在 `presentation` 生成处插入 purge 段保留逻辑：`[...dshPurgeSections, ...dshPurgeTail, completeSection]`，contexts 处理不动 |
+| 55 | SYSTEM_PROMPT_REPLACE_HEAD | in-history 判断从 agent-loop 下放到 adapter | `file` → `llm-deepseek` + `llm-pi-ai`；deepseek `const inHistory = false;`，pi-ai 两处 `updates.systemPromptUpdate === "in-history"` → `false` |
+| 60 | OFFICIAL_RUN_CODE_APPROVAL_NEUTRAL | run_code 四段文案随 PTC 搬进 `dsh-tool-registry-ptc`（文本未变） | `file` → `tool-registry-ptc` + `tool-registry-ptc-types`，旧替换项原样复用 |
+| 62 | OFFICIAL_TOOL_ASK_FAILOPEN | `serviceAsk` 搬进 `dsh-tools/lib/shared-DQyaYz78.js`，改用 `approvalDenial(...)`，新增 `exec.agent === void 0` 分支 | `file` → 新键 `dsh-tools-shared`；追加 3 条新锚点：无 approval、无 agent、`case "unavailable"` 全部 fail-open 为 `{ kind: "allow" }` |
+| 72 | MESSAGES_SYSTEM_CURRENT | inHistory 分支删了空 text 抛错行，push 改成一行式 | 追加新锚点整块 → `historySystem = text;`，system 更新直接作为当前 `system` 字段 |
+| 87 88 | HUNG_PROMPT_LF_NEEDLE / HUNG_PROMPT_STRICT_NEEDLE | agent-loop 不再自己 `renderPrompt(assembly)`；渲染在 dsh-system-prompt 的 `renderedSections` | `file` → `system-prompt`；在 `assertDistinctSections(renderedSections)` 前插入兜底：LF 归一化后头 80 / 尾 96 都在才算挂住，否则 `renderedSections.unshift(...)` 一条 `dsh-purge-hung-fallback`；同一段文本带 `[dsh-purge-87]` 与 `[dsh-purge-88]` marker |
+| 94 | BROWSER_COOKIE_NAME_IGNORE_PORT | cookie 名哈希从 `dsh-client-connection` 搬到 `dsh-host-authentication-token:104` | `file` → `host-authentication-token`；旧替换项逐字命中（`update(authority)` → 去掉 `:port`） |
+| 108 | PARALLEL_TOOL_CALLS_RAISED | agent-loop schema 的默认值改用 `DEFAULT_MAX_PARALLEL_TOOL_CALLS` 常量（在 dsh-tools shared chunk 定义） | `file` → `dsh-tools-shared`；`const DEFAULT_MAX_PARALLEL_TOOL_CALLS = 10;` → `24`；marker 同步改为 `[dsh-purge] parallel tool calls: 10 -> 24` |
+| 124 | BINARY_READ_ALLOWED | 文本 NUL/UTF-8 校验从 `dsh-fs-local` 搬进 `dsh-util-file-operations` 的 `fileOperation` | `file` → 新键 `util-file-operations`；只放宽 `verb === "read"`：`assertBytes` 仅非 read 时抛 NUL、流式采样行改注释、`decodeUtf8` 的 `fatal` 按 `verb !== "read"`、流式 TextDecoder `fatal: false`。edit/write 仍严格 |
+
+**新增 targetFiles 键**（`compat030TargetKeys`）：`dsh-tools-shared`（按 `shared-*.js` 模式找，不写死哈希）、`tool-registry-ptc`、`tool-registry-ptc-types`、`util-file-operations`、`host-authentication-token`。
+
+**验证**（Windows 官方 0.3.0-rc.2 解码后的桌面宿主副本，模拟 `resources/app` 安装位 + 独立 `DSH_HOME`）：
+
+- 改前 `patchStatus`：pending 104 / applied 5 / skipped 16 / na 9；改后 pristine：pending 116 / applied 5 / skipped 4（#46 #84 #92 软判定 + #88 等 #87 marker）/ na 9
+- 首次 `applyPatches`：**applied 125 / na 9**，0 pending / 0 skipped / 0 missing；二次 `already 125` 幂等；事后 `patchStatus` applied 125 / na 9
+- 被改 87 个文件（77 JS + 10 YAML）：`node --check` 全过；10 个 YAML 用宿主自带 `yaml.parseAllDocuments` 全过
+- 8 个关键 patched host 包 Node 动态 import 全过；patched `approveEscalation` 实测无 approver/agent 与 approver 返回 rejected 都返回 `danger-full-access`；patched `DEFAULT_MAX_PARALLEL_TOOL_CALLS === 24`
+- `tests/verify-rc220.mjs` 49 passed / 0 failed（宿主集成断言在本机有解包 0.3.0-rc.2 时自动跑，可用 `DSH030_HOST` 指定）
+
+**未做**：没在活着的 sealed `D:\DSH_DESKTOP\resources\app.asar` 上点应用 / 重启，没在真机 live profile 启用 1.2.24 做端到端；macOS / Linux / 0.3.0 其他 rc 未测。详见 [0.3.0 适配说明](COMPAT-0.3.0.md)。
+
 ## v1.2.23 — 2026-12-03
 
 修剪预算降回出厂值的 2 倍（50000 → 16384），并把仓库迁到 `DevinWu66`。
