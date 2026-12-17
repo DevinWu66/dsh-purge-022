@@ -1,3 +1,12 @@
+## 未发布 — 2026-12-18
+
+修复 0.3.0-rc.2 桌面版上「无限制模式」组件开关为开、模式下拉却不显示的问题。
+
+- **根因**：0.3.0-rc.2 桌面运行时不再随附 `@deepseek-ai/dsh-tool-office`，而 `presets/nolimit/agent.cordis.yml` 仍把 `tool-office` 写成启用行。宿主审计预设时报 `tool-office (@deepseek-ai/dsh-tool-office): never started`，整份预设被判 `registered-broken`；模式下拉只保留 `broken === undefined` 的预设，所以「无限制模式」和派生的「无限制模式 · 子任务」都消失。红队预设不含这一行，因此只有红队模式可见。
+- **模板**：`presets/nolimit/agent.cordis.yml` 保留 `tool-office` 行并设 `disabled: true`；`present` 与 `tool-schedule` 的包在 0.3.0-rc.2 桌面版仍存在，继续启用。
+- **自愈**：`lib/nolimit/index.js` 新增 `disableLegacyOfficeRow()`；`installPreset()` 发现已落盘的旧副本仍启用 `@deepseek-ai/dsh-tool-office` 时就地补 `disabled: true`（已有 `disabled: false` 也会纠正），保留用户其它改动，并继续补齐缺失的 `persona.mjs` / `preset.yml`。`NOLIMIT_PRESET_REFRESH=1` 仍可强制从修复后的模板重铺。
+- **验证**：`tests/verify-rc220.mjs` 新增模板断言、派生子预设继承禁用断言、旧副本自愈/幂等/无关行保护断言，以及隔离 `DSH_HOME` 下 `installPreset()` 的集成断言；`verify-rc220: 59 passed, 0 failed`。
+
 ## v1.2.24 — 2026-12-18
 
 适配 **DeepSeek Harness 0.3.0-rc.2**。1.2.23 装在 rc.2 上会被插件管理器判为不兼容（`engines.dsh` 只写到 `<0.2.3-0`，profile 启动时拒绝加载）。

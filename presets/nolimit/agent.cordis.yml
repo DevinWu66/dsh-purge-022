@@ -255,12 +255,15 @@
     fetch: true
     searchTimeoutMs: 180000
 
-# 交付物落盘 / 文档生成 / 终端面板：这三个在桌面版都装了，挂上即可。
+# 交付物落盘 / 定时任务：DSH 0.3.0-rc.2 桌面运行时已安装并可用。
 - id: present
   name: '@deepseek-ai/dsh-tool-present'
 
+# DSH 0.3.0-rc.2 桌面运行时不再随附 @deepseek-ai/dsh-tool-office；
+# 保留禁用行，避免整份 nolimit 预设被判 registered-broken。
 - id: tool-office
   name: '@deepseek-ai/dsh-tool-office'
+  disabled: true
 
 - id: tool-schedule
   name: '@deepseek-ai/dsh-tool-schedule'

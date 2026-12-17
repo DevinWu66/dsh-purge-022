@@ -5,13 +5,15 @@
  * dsh-tool-registry-ptc，并把 in-history 判断下放到 adapter、文本校验搬进
  * dsh-util-file-operations、浏览器 cookie 名搬进 dsh-host-authentication-token。
  *
- * 这组测试盯三件事：
+ * 这组测试盯四件事：
  *   1) 包清单的 engines.dsh 必须含 0.3.0-rc.2（否则插件管理器直接判不兼容）；
  *   2) compat-0.3.0.js 把原补丁表里对不上 0.3.0 的锚点都补上了；
- *   3) 在一份真实的 0.3.0-rc.2 解包宿主上（若本机有）这些补丁首轮可命中、打过即 applied。
+ *   3) 在一份真实的 0.3.0-rc.2 解包宿主上（若本机有）这些补丁首轮可命中、打过即 applied；
+ *   4) 无限制预设不再启用 0.3.0-rc.2 桌面版缺失的 tool-office，旧落盘副本可自愈。
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -28,6 +30,9 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"))
 const compatSrc = fs.readFileSync(path.join(root, "lib", "compat-0.3.0.js"), "utf8");
 const core = await imp("lib/core.js");
 const compat = await imp("lib/compat-0.3.0.js");
+const nolimit = await imp("lib/nolimit/index.js");
+const composition = await imp("lib/redteam/preset-composition.js");
+const childPreset = await imp("lib/nolimit/child-preset.js");
 
 /* ---------- 1. 包清单：宿主兼容声明 ---------- */
 ok("1a 版本 1.2.24", pkg.version === "1.2.24", pkg.version);
@@ -107,6 +112,60 @@ if (!HOST) {
   ok("3g #54 ptc 文案在新包", patchedText("tool-registry-ptc").includes("requires justification and approval") || patchedText("tool-registry-ptc").includes("Optional wider sandbox mode"));
   const sysText = patchedText("system-prompt");
   ok("3h system-prompt 的 renderedSections 出口存在（#87/#88 锚点）", /assertDistinctSections\(renderedSections\);/.test(sysText) || sysText.includes("dsh-purge-hung-fallback"));
+}
+
+
+/* ---------- 4. 无限制预设：0.3.0-rc.2 桌面版没有 tool-office，旧启用行会拖垮整份预设 ---------- */
+const nolimitRoot = path.join(root, "presets", "nolimit");
+const nolimitDef = composition.readPresetDefinition("nolimit", nolimitRoot);
+const flattenRows = (rows) => rows.flatMap((row) => row.group && Array.isArray(row.config) ? flattenRows(row.config) : [row]);
+const nolimitRows = flattenRows(nolimitDef.plugins);
+const rowById = (rows, id) => rows.find((row) => row.id === id);
+ok("4a nolimit 模板的 tool-office 已停用", rowById(nolimitRows, "tool-office")?.disabled === true, JSON.stringify(rowById(nolimitRows, "tool-office")));
+ok("4b present 与 tool-schedule 仍启用", rowById(nolimitRows, "present")?.disabled !== true && rowById(nolimitRows, "tool-schedule")?.disabled !== true);
+const nolimitChild = childPreset.buildChildPreset(nolimitDef, { id: "nolimit-child" });
+const childRows = flattenRows(nolimitChild.plugins);
+ok("4c 派生的子预设继承 tool-office 禁用", rowById(childRows, "tool-office")?.disabled === true, JSON.stringify(rowById(childRows, "tool-office")));
+
+const legacyPreset = [
+  "# user-custom-line",
+  "- id: tool-office",
+  "  name: '@deepseek-ai/dsh-tool-office'",
+  "",
+  "- id: present",
+  "  name: '@deepseek-ai/dsh-tool-present'",
+  "- id: tool-schedule",
+  "  name: '@deepseek-ai/dsh-tool-schedule'",
+  "",
+].join("\n");
+const healed = nolimit.disableLegacyOfficeRow(legacyPreset);
+ok("4d 旧预设自愈：仅给缺失的 tool-office 行补 disabled: true", healed.changed && healed.text.includes("  name: '@deepseek-ai/dsh-tool-office'\n  disabled: true\n") && healed.text.includes("- id: present\n  name: '@deepseek-ai/dsh-tool-present'\n") && healed.text.includes("# user-custom-line"), healed.text);
+const healedAgain = nolimit.disableLegacyOfficeRow(healed.text);
+ok("4e 自愈幂等：已禁用文本二次调用不再改动", healedAgain.changed === false && healedAgain.text === healed.text);
+const explicitFalse = legacyPreset.replace("  name: '@deepseek-ai/dsh-tool-office'\n", "  name: '@deepseek-ai/dsh-tool-office'\n  disabled: false\n");
+const flipped = nolimit.disableLegacyOfficeRow(explicitFalse);
+ok("4f 显式 disabled: false 也被纠正为 true", flipped.changed && flipped.text.includes("@deepseek-ai/dsh-tool-office'\n  disabled: true\n") && !flipped.text.includes("disabled: false"), flipped.text);
+const unrelated = legacyPreset.replace("name: '@deepseek-ai/dsh-tool-office'", "name: '@example/custom-office'");
+ok("4g 不改其它 id/name 的行", nolimit.disableLegacyOfficeRow(unrelated).changed === false);
+
+const tempHome = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-purge-nolimit-"));
+const previousHome = process.env.DSH_HOME;
+try {
+  const installedDir = path.join(tempHome, ".agent-presets", "nolimit");
+  fs.mkdirSync(installedDir, { recursive: true });
+  fs.writeFileSync(path.join(installedDir, "agent.cordis.yml"), legacyPreset, "utf8");
+  process.env.DSH_HOME = tempHome;
+  const logs = [];
+  const result = nolimit.installPreset({ force: false, log: (msg) => logs.push(msg) });
+  const installedText = fs.readFileSync(path.join(installedDir, "agent.cordis.yml"), "utf8");
+  ok("4h installPreset 就地自愈旧副本并返回 updated", result.action === "updated" && installedText.includes("disabled: true") && installedText.includes("# user-custom-line") && logs.some((line) => line.includes("已自愈")), JSON.stringify({ result, logs, installedText }));
+  ok("4i 自愈同时补齐缺失的 persona.mjs 与 preset.yml", fs.existsSync(path.join(installedDir, "persona.mjs")) && fs.existsSync(path.join(installedDir, "preset.yml")));
+  const second = nolimit.installPreset({ force: false, log: () => {} });
+  ok("4j 自愈后再次加载返回 kept", second.action === "kept", second.action);
+} finally {
+  if (previousHome === undefined) delete process.env.DSH_HOME;
+  else process.env.DSH_HOME = previousHome;
+  fs.rmSync(tempHome, { recursive: true, force: true });
 }
 
 if (failures.length) {
