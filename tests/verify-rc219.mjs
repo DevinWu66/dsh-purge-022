@@ -168,7 +168,7 @@ ok("11a rewind.js 引用了 rewind-truncate", /from "\.\/rewind-truncate\.js"/.t
 ok("11b 有 physicalRewind", /async function physicalRewind\(/.test(rewindSrc));
 ok("11c doRewindOneSession 先调 physicalRewind", /purged = await physicalRewind\(ctx, sessionId, plan\.fromSeq, log\.header\);/.test(rewindSrc));
 ok("11d 成功分支带 purged: true", /purged: true/.test(rewindSrc));
-ok("11e 截断默认不留备份", /truncateSessionLog\(logPath, limit, \{ backup: false \}\)/.test(rewindSrc));
+ok("11e 截断默认不留备份，并追加 inbox 补偿帧", /truncateSessionLog\(logPath, limit, \{ backup: false, appendEvents: inboxCleanup \}\)/.test(rewindSrc));
 ok("11f 摘会话用宿主自己的 detachEntered", /sessions\.detachEntered\(entry\);/.test(rewindSrc));
 ok("11g 截断前校验磁盘已追平内存", /日志还没落盘/.test(rewindSrc));
 ok("11h 摘掉会话后不再退回打标记", /purged && purged\.detached/.test(rewindSrc));
@@ -177,7 +177,7 @@ ok("11h 摘掉会话后不再退回打标记", /purged && purged\.detached/.test
 const clientSrc = fs.readFileSync(path.join(root, "client.js"), "utf8");
 ok("12a openRewoundSession 接受 opts", /async function openRewoundSession\(sessions, sessionId, opts\)/.test(clientSrc));
 ok("12b 会调 face.resync", /typeof face\.resync === "function"\) await face\.resync\(\)/.test(clientSrc));
-ok("12c 三处调用都传了 purged", (clientSrc.match(/openRewoundSession\((rewindSessions|sessions), data\.sessionId, \{ purged: data\.purged === true \}\)/g) || []).length === 3);
+ok("12c 三处调用都传了 purged 与 forked", (clientSrc.match(/openRewoundSession\((rewindSessions|sessions), data\.sessionId, \{ purged: data\.purged === true, forked: data\.forked === true \}\)/g) || []).length === 3);
 
 /* ---------- 13. 面板文案说明这是真删除 ---------- */
 ok("13a 有 purged 相关的中文说明", /真删除|从磁盘|物理抹掉/.test(rewindSrc));

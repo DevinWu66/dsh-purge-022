@@ -3348,7 +3348,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return false;
 		}
 
-		function scheduleComposerFill(sessionId, text, inputActions) {
+		function scheduleComposerFill(sessionId, text, inputActions, allowWhileRunning = false) {
 			if (!sessionId || !text || isPluginDraft(text)) return () => {};
 			let stopped = false;
 			let filled = false;
@@ -3356,7 +3356,8 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			const tryFill = () => {
 				if (stopped) return;
 				/* 宿主还在收尾上一轮时先不填，避免被它的提交结算/队列回显卷进去；结算完只写草稿。 */
-				if (sessionIsRunning(sessionId)) return;
+				/* 撤回排队项时正在跑的是更早的一轮，与这份草稿无关，可以立即填；已发回合的回退仍等宿主收尾。 */
+				if (!allowWhileRunning && sessionIsRunning(sessionId)) return;
 				const current = liveDraft(sessionId, inputActions);
 				if (filled && current !== text) {
 					stopped = true;
@@ -3466,6 +3467,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			   把 openState 打回 cold 再从盘上冷读 —— 这一步不做的话，界面还会
 			   显示已经被删掉的内容。 */
 			const purged = Boolean(opts && opts.purged);
+			const forked = Boolean(opts && opts.forked);
 			if (purged) {
 				try {
 					const actx = typeof sessions?.scope === "function" ? sessions.scope(sessionId) : undefined;
@@ -3491,6 +3493,8 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 						}
 						const selected = workspace?.selection?.getSnapshot?.()?.sessionId;
 						if (!workspace || selected === sessionId) {
+							/* 只有 fork 出来的子会话才继承父会话的待发队列；同会话回退由后端只撤回目标排队项，不能把其它排队消息一并删掉。 */
+							if (!forked) return;
 							await dropInheritedQueue(sessions, sessionId);
 							for (const ms of QUEUE_DROP_DELAYS) {
 								window.setTimeout(() => { dropInheritedQueue(sessions, sessionId); }, ms);
@@ -3692,8 +3696,8 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					if (data.at) rewindSeenAt = data.at;
 					const text = isPluginDraft(data.text) ? "" : (data.text || "");
 					armComposerFill(data.sessionId, text);
-					await openRewoundSession(rewindSessions, data.sessionId, { purged: data.purged === true });
-					scheduleComposerFill(data.sessionId, text);
+					await openRewoundSession(rewindSessions, data.sessionId, { purged: data.purged === true, forked: data.forked === true });
+					scheduleComposerFill(data.sessionId, text, undefined, data.queueWithdrawn === true);
 					this.setState({ busy: false });
 				}).catch((e) => {
 					this.setState({
@@ -3778,8 +3782,8 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					if (data.at) rewindSeenAt = data.at;
 					const text = isPluginDraft(data.text) ? "" : (data.text || "");
 					armComposerFill(data.sessionId, text);
-					await openRewoundSession(sessions, data.sessionId, { purged: data.purged === true });
-					scheduleComposerFill(data.sessionId, text);
+					await openRewoundSession(sessions, data.sessionId, { purged: data.purged === true, forked: data.forked === true });
+					scheduleComposerFill(data.sessionId, text, undefined, data.queueWithdrawn === true);
 				} catch (e) {
 					const message = rewindText(t, "rewind.fail", "回退失败: {error}").replace("{error}", String((e && e.message) || e));
 					setNotice(message);
@@ -3850,9 +3854,9 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					if (current && current !== data.parentId) return;
 					const text = isPluginDraft(data.text) ? "" : (data.text || "");
 					armComposerFill(data.sessionId, text);
-					scheduleComposerFill(data.sessionId, text);
-					await openRewoundSession(sessions, data.sessionId, { purged: data.purged === true });
-					scheduleComposerFill(data.sessionId, text);
+					scheduleComposerFill(data.sessionId, text, undefined, data.queueWithdrawn === true);
+					await openRewoundSession(sessions, data.sessionId, { purged: data.purged === true, forked: data.forked === true });
+					scheduleComposerFill(data.sessionId, text, undefined, data.queueWithdrawn === true);
 				} catch { /* ignore */ }
 			};
 			const timer = window.setInterval(tick, 1200);

@@ -38,7 +38,7 @@
 - [介绍](#介绍)
 - [署名要求](#署名要求)
 - [适配范围](#适配范围)
-- [1.3.0 修了什么：无限制模式恢复 + 回退提示词只回输入框](#130-what)
+- [1.3.0 修了什么：无限制模式恢复 + 回退根除幽灵消息](#130-what)
 - [1.2.24 修了什么：适配 DeepSeek Harness 0.3.0-rc.2](#1224-修了什么适配-deepseek-harness-030-rc2)
 - [1.2.23 修了什么](#1223-修了什么修剪预算降回去仓库迁到-devinwu66)
 - [1.2.22 修了什么](#1221-修了什么判定器不再把解释自己当成拒绝)
@@ -130,11 +130,11 @@
 
 <a id="130-what"></a>
 
-## 1.3.0 修了什么：无限制模式恢复 + 回退提示词只回输入框
+## 1.3.0 修了什么：无限制模式恢复 + 回退根除幽灵消息
 
 - **无限制模式恢复显示**：0.3.0-rc.2 桌面运行时不再随附 `@deepseek-ai/dsh-tool-office`。无限制预设里的启用行会让宿主把 `nolimit` / `nolimit-child` 判为 `registered-broken`，模式下拉直接过滤掉；红队预设不含该行所以不受影响。现在模板把 `tool-office` 设为 `disabled: true`（`present` / `tool-schedule` 保持启用），`installPreset()` 还会自愈已落盘的旧副本，不改用户其它内容。
-- **回退只放进输入框**：回退恢复统一调用宿主 `setDraft`，不调用 `submit`；宿主回合仍处于 `running` 时等结算完再写草稿，已有用户草稿不覆盖。待发队列从 0.3.0-rc.2 的 `session.projections.faceOf("inbox")` 读取并逐条 `updateQueue(id, { kind: "remove" })`，旧版 `face.getSnapshot().queue` 仍兼容；多个时点补清残留，回退出来的提示词只留在输入框。
-- **验证**：`verify-rc220: 61 passed, 0 failed`，`verify-rewind-draft: 18 passed, 0 failed`。详见 [v1.3.0 发行说明](docs/releases/RELEASE-NOTES-1.3.0.md) 与 [变更日志](docs/CHANGELOG.md)。
+- **回退只放进输入框并根除双发**：回退只调用 `setDraft`、不 `submit`。若确有未发送的真人排队项，后端从活 `inbox`、宿主快照重放和直接解码磁盘日志三路合并识别，按 FIFO 通过 `sessionController.updateQueue(..., { kind: "remove" })` 真正撤回并合并为草稿；若是已完成回合的物理截断，`buildInboxCleanupEvents()` 会按保留前缀重放 inbox，并把 `outcome:"canceled"` 的补偿移除帧一次性原子追加到截断日志，防止“领取/移除”记录被删后旧提示词复活成幽灵、在下一次发送时与消息双发。`dropInheritedQueue()` 仅在 fork 子会话执行。
+- **验证**：`verify-rc220: 61 passed`，`verify-rewind-draft: 22 passed`，`verify-rewind-queued: 32 passed`，`verify-rewind-truncate-inbox: 14 passed`，`verify-rc219` 48 项、`verify-rc120: 22 passed`。详见 [v1.3.0 发行说明](docs/releases/RELEASE-NOTES-1.3.0.md) 与 [变更日志](docs/CHANGELOG.md)。
 
 <a id="1222-what"></a>
 

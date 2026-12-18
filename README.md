@@ -35,11 +35,11 @@
 
 详见 [0.3.0 适配说明](docs/COMPAT-0.3.0.md)。
 
-### 1.3.0 修了什么：无限制模式恢复 + 回退提示词只回输入框
+### 1.3.0 修了什么：无限制模式恢复 + 回退根除幽灵消息
 
 - **无限制模式恢复显示**：0.3.0-rc.2 桌面版没有 `@deepseek-ai/dsh-tool-office`，模板现将 `tool-office` 设为 `disabled: true`；`installPreset()` 会自愈旧副本，保留用户改动。
-- **回退只放进输入框**：回退只调用 `setDraft`，不 `submit`；宿主流转时等结算后再写，已有草稿不覆盖；并清理 0.3.0-rc.2 `inbox` 投影里的待发队列残留。
-- **验证**：`verify-rc220: 61 passed, 0 failed`，`verify-rewind-draft: 18 passed, 0 failed`。详见 [v1.3.0 发行说明](docs/releases/RELEASE-NOTES-1.3.0.md) 与 [变更日志](docs/CHANGELOG.md)。
+- **回退只放进输入框并根除双发**：回退只调用 `setDraft`、不 `submit`；真实未发送的真人排队项由后端合并活 inbox / 快照 / 磁盘日志识别并用 `updateQueue(remove)` 全部撤回；物理截断则通过 `buildInboxCleanupEvents()` 把补偿取消帧原子追加到截断日志，避免已消费的提示词复活成幽灵并在下次发送时双发。
+- **验证**：`verify-rc220: 61 passed`，`verify-rewind-draft: 22 passed`，`verify-rewind-queued: 32 passed`，`verify-rewind-truncate-inbox: 14 passed`。详见 [v1.3.0 发行说明](docs/releases/RELEASE-NOTES-1.3.0.md) 与 [变更日志](docs/CHANGELOG.md)。
 
 ### 1.2.24 修了什么：适配 DeepSeek Harness 0.3.0-rc.2
 

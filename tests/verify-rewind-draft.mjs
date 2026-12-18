@@ -113,6 +113,14 @@ ok("结算后写入输入框", state.draft === prompt, state.draft);
 ok("只写入一次草稿", calls.setDraft.length === 1 && calls.setDraft[0] === prompt, JSON.stringify(calls.setDraft));
 ok("整个回退填充过程 submit 次数为 0", calls.submit === 0, String(calls.submit));
 
+/* 3b. 撤回排队项时若更早的一轮仍在跑，允许立即写草稿（不等待该轮结束） */
+state.running = true; state.draft = ""; timers.length = 0; calls.setDraft.length = 0; calls.submit = 0;
+rw.scheduleComposerFill("s1", prompt, actions, true);
+runTimers();
+ok("allowWhileRunning 时运行中也能立即写入草稿", state.draft === prompt && calls.setDraft.length === 1, state.draft);
+ok("allowWhileRunning 仍不 submit", calls.submit === 0);
+state.running = false; state.draft = "";
+
 /* 4. 用户已经写了别的内容：不覆盖 */
 state.draft = "我自己正在写的内容";
 timers.length = 0;
@@ -146,5 +154,12 @@ state.includeLegacy = true;
 calls.updateQueue.length = 0;
 const legacyRemoved = await rw.dropInheritedQueue(sessions, "s1");
 ok("旧快照 queue 仍能移除", legacyRemoved === 2 && JSON.stringify(calls.updateQueue.map((x) => x.id)) === JSON.stringify(["legacy-1", "legacy-2"]), JSON.stringify(calls.updateQueue));
+
+/* 7. 同会话回退只由后端撤回目标排队项；全量清理仅用于 fork 子会话继承的队列 */
+const openAt = source.indexOf("async function openRewoundSession(sessions, sessionId, opts) {");
+const openEnd = source.indexOf("function RewindSafe(", openAt);
+const openSrc = source.slice(openAt, openEnd);
+ok("同会话回退不执行全量队列清理", /if \(!forked\) return;\s*await dropInheritedQueue\(sessions, sessionId\)/.test(openSrc));
+ok("三处回退入口传递 forked 标志", (source.match(/openRewoundSession\((rewindSessions|sessions), data\.sessionId, \{ purged: data\.purged === true, forked: data\.forked === true \}\)/g) || []).length === 3);
 
 console.log("verify-rewind-draft: " + passed + " passed, 0 failed");
