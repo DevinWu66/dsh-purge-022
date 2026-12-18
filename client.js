@@ -3174,7 +3174,8 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 `;
 		const DRAFT_KEY = "dshp-rewind-draft:";
 		const ARM_KEY = "dshp-rewind-arm:";
-		const FILL_DELAYS = [0, 50, 180, 400, 800];
+		const FILL_DELAYS = [0, 50, 180, 400, 800, 1200, 1800, 2600, 3600];
+		const QUEUE_DROP_DELAYS = [80, 220, 450, 800, 1300, 2000, 3000];
 		const ARM_TTL_MS = 45 * 1000;
 		let rewindSeenAt = 0;
 		let rewindSessions = null;
@@ -3326,10 +3327,25 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			return false;
 		}
 
-		function fillComposer(inputActions, text) {
-			if (inputActions && typeof inputActions.setDraft === "function") {
-				try { inputActions.setDraft(text || ""); } catch { /* ignore */ }
+		function sessionIsRunning(sessionId) {
+			if (!sessionId) return false;
+			try {
+				const sessions = rewindHost?.sessions || rewindSessions;
+				const actx = typeof sessions?.scope === "function" ? sessions.scope(sessionId) : undefined;
+				const face = typeof sessions?.sessionOf === "function" ? sessions.sessionOf(actx) : undefined;
+				return face?.getSnapshot?.()?.running === true;
+			} catch {
+				return false;
 			}
+		}
+
+		function fillComposer(sessionId, text, inputActions) {
+			/* 回退只恢复草稿：宿主 setDraft 只改输入框，不调用 submit，也不会进排队队列。 */
+			if (hostSetDraft(sessionId, text)) return true;
+			if (inputActions && typeof inputActions.setDraft === "function") {
+				try { inputActions.setDraft(text || ""); return true; } catch { /* ignore */ }
+			}
+			return false;
 		}
 
 		function scheduleComposerFill(sessionId, text, inputActions) {
@@ -3339,18 +3355,22 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			const timers = [];
 			const tryFill = () => {
 				if (stopped) return;
+				/* 宿主还在收尾上一轮时先不填，避免被它的提交结算/队列回显卷进去；结算完只写草稿。 */
+				if (sessionIsRunning(sessionId)) return;
 				const current = liveDraft(sessionId, inputActions);
 				if (filled && current !== text) {
 					stopped = true;
+					return;
+				}
+				if (current === text) {
+					filled = true;
 					return;
 				}
 				if (current && current !== text) {
 					stopped = true;
 					return;
 				}
-				fillComposer(inputActions, text);
-				hostSetDraft(sessionId, text);
-				filled = true;
+				if (fillComposer(sessionId, text, inputActions)) filled = true;
 			};
 			for (const ms of FILL_DELAYS) timers.push(window.setTimeout(tryFill, ms));
 			return () => {
@@ -3372,8 +3392,7 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 					return;
 				}
 				if (current !== last) return;
-				fillComposer(inputActions, "");
-				hostSetDraft(sessionId, "");
+				fillComposer(sessionId, "", inputActions);
 				clearStoredDraft(sessionId);
 				stopped = true;
 			};
@@ -3390,22 +3409,54 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 			};
 		}
 
-		async function dropInheritedQueue(sessions, sessionId) {
-			if (!sessions || !sessionId) return;
-			const drop = async () => {
-				try {
-					const actx = typeof sessions.scope === "function" ? sessions.scope(sessionId) : undefined;
-					const face = typeof sessions.sessionOf === "function" ? sessions.sessionOf(actx) : undefined;
-					const queue = face?.getSnapshot?.()?.queue || [];
-					for (const item of queue) {
-						const id = item?.id || item?.itemId;
-						if (!id) continue;
-						try { await face.updateQueue?.(id, { kind: "remove" }); } catch { /* ignore */ }
-					}
-				} catch { /* ignore */ }
+		function queueRowsOf(face) {
+			const rows = [];
+			const push = (list) => {
+				if (!Array.isArray(list)) return;
+				for (const item of list) {
+					if (item) rows.push(item);
+				}
 			};
-			await drop();
-			window.setTimeout(() => { drop(); }, 80);
+			try {
+				const snap = face?.getSnapshot?.();
+				if (snap) {
+					push(snap.queue);
+					push(snap.inbox?.["next-turn"]);
+					push(snap.inbox?.["next-step"]);
+				}
+			} catch { /* ignore */ }
+			try {
+				const inbox = face?.projections?.faceOf?.("inbox")?.getSnapshot?.();
+				if (inbox) {
+					push(inbox["next-turn"]);
+					push(inbox["next-step"]);
+				}
+			} catch { /* ignore */ }
+			return rows;
+		}
+
+		async function dropInheritedQueue(sessions, sessionId) {
+			if (!sessions || !sessionId) return 0;
+			let removed = 0;
+			try {
+				const actx = typeof sessions.scope === "function" ? sessions.scope(sessionId) : undefined;
+				const face = typeof sessions.sessionOf === "function" ? sessions.sessionOf(actx) : undefined;
+				const update = face && typeof face.updateQueue === "function" ? face.updateQueue.bind(face) : null;
+				if (!update) return 0;
+				const seen = new Set();
+				/* 0.3.0-rc.2 的排队项在 session.projections.faceOf("inbox").getSnapshot()；
+				   旧 face.getSnapshot().queue 已不存在，只读它会导致队列里的提示词清不掉。 */
+				for (const item of queueRowsOf(face)) {
+					const id = item?.id || item?.itemId;
+					if (!id || seen.has(id)) continue;
+					seen.add(id);
+					try {
+						const result = await update(id, { kind: "remove" });
+						if (!result || result.ok !== false) removed += 1;
+					} catch { /* ignore */ }
+				}
+			} catch { /* ignore */ }
+			return removed;
 		}
 
 		async function openRewoundSession(sessions, sessionId, opts) {
@@ -3441,7 +3492,9 @@ body[data-ds-dark-theme] .dshp-rewind-item span{color:var(--dsw-alias-label-tert
 						const selected = workspace?.selection?.getSnapshot?.()?.sessionId;
 						if (!workspace || selected === sessionId) {
 							await dropInheritedQueue(sessions, sessionId);
-							window.setTimeout(() => { dropInheritedQueue(sessions, sessionId); }, 250);
+							for (const ms of QUEUE_DROP_DELAYS) {
+								window.setTimeout(() => { dropInheritedQueue(sessions, sessionId); }, ms);
+							}
 							return;
 						}
 					} catch (error) {

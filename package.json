@@ -50,6 +50,7 @@
     "postinstall": "node scripts/ensure-profile-bundle.mjs || node -e \"process.exit(0)\"",
     "verify": "node verify-rc213.mjs && node verify-rc214.mjs && node verify-rc2142.mjs && node verify-rc120.mjs && node verify-migration.mjs && node verify-migration-yaml.mjs",
     "verify:030": "node tests/verify-rc220.mjs",
+    "verify:rewind": "node tests/verify-rewind-draft.mjs",
     "ensure-profile": "node scripts/ensure-profile-bundle.mjs"
   },
   "license": "MIT",
