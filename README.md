@@ -1,12 +1,12 @@
-# dsh-purge-022 1.2.24 — DeepSeek Harness 0.3.0-rc.2 适配分支
+# dsh-purge-022 1.3.0 — DeepSeek Harness 0.3.0-rc.2 适配分支
 
 [![DSH target](https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.2-4f46e5)](https://github.com/DevinWu66/dsh-purge-022)
-[![version](https://img.shields.io/badge/version-1.2.24-16a34a)](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.24)
+[![version](https://img.shields.io/badge/version-1.3.0-16a34a)](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.3.0)
 [![patches](https://img.shields.io/badge/patches-134%20in%20table-0ea5e9)](docs/COMPAT-0.3.0.md)
 [![license](https://img.shields.io/badge/license-MIT-a3a3a3)](LICENSE)
 [![base](https://img.shields.io/badge/base-1.1.71--rc2.1-6b7280)](https://github.com/evan545295555-hash/Evans-repo)
 
-[中文](#中文) · [English](#english) · [变更日志](docs/CHANGELOG.md) · [0.3.0 适配说明](docs/COMPAT-0.3.0.md) · [0.2.2 适配说明](docs/COMPAT-0.2.2.md) · [1.2.24 发行说明](docs/releases/RELEASE-NOTES-1.2.24.md)
+[中文](#中文) · [English](#english) · [变更日志](docs/CHANGELOG.md) · [0.3.0 适配说明](docs/COMPAT-0.3.0.md) · [0.2.2 适配说明](docs/COMPAT-0.2.2.md) · [1.3.0 发行说明](docs/releases/RELEASE-NOTES-1.3.0.md)
 
 > **更新源**：`DevinWu66/dsh-purge-022`，仓库与 Release 均已上线可用。
 > 原 `devin667` 账号被 GitHub 停用（仓库与 Release 全部对外 404），项目已整体迁到新账号，
@@ -27,13 +27,19 @@
 
 | 宿主 | 推荐版本 |
 |---|---|
-| **0.3.0-rc.2** | **本版（1.2.24）** |
+| **0.3.0-rc.2** | **本版（1.3.0）** |
 | 0.2.2-rc.5 / rc.3 / rc.1 | [1.2.23](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.23)（上一宿主线，不再随本版更新） |
 | 0.2.1 系列 | [1.1.71-rc2.1](https://github.com/evan545295555-hash/Evans-repo) |
 
 补丁层沿用「只追加、不替换」：1.2.24 新增 `lib/compat-0.3.0.js`，对 0.3.0-rc.2 上仍能命中的 104 条原样保留，只重写对不上的 13 条并补上新包路径。`engines.dsh` 限定 `>=0.3.0-rc.2 <0.3.1-0`。
 
 详见 [0.3.0 适配说明](docs/COMPAT-0.3.0.md)。
+
+### 1.3.0 修了什么：无限制模式恢复 + 回退提示词只回输入框
+
+- **无限制模式恢复显示**：0.3.0-rc.2 桌面版没有 `@deepseek-ai/dsh-tool-office`，模板现将 `tool-office` 设为 `disabled: true`；`installPreset()` 会自愈旧副本，保留用户改动。
+- **回退只放进输入框**：回退只调用 `setDraft`，不 `submit`；宿主流转时等结算后再写，已有草稿不覆盖；并清理 0.3.0-rc.2 `inbox` 投影里的待发队列残留。
+- **验证**：`verify-rc220: 61 passed, 0 failed`，`verify-rewind-draft: 18 passed, 0 failed`。详见 [v1.3.0 发行说明](docs/releases/RELEASE-NOTES-1.3.0.md) 与 [变更日志](docs/CHANGELOG.md)。
 
 ### 1.2.24 修了什么：适配 DeepSeek Harness 0.3.0-rc.2
 
@@ -638,7 +644,7 @@ repo:  DevinWu66/dsh-purge-022  override:false
 
 ```bash
 dsh plugin --profile desktop add --ignore-scripts \
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz
 ```
 
 本地文件同理：
@@ -646,7 +652,7 @@ dsh plugin --profile desktop add --ignore-scripts \
 ```powershell
 $p = "$env:USERPROFILE\.dsh\profiles\desktop"
 npm install --prefix $p --save --ignore-scripts `
-  "$p\.local-packages\dsh-purge-022-1.2.22.tgz"
+  "$p\.local-packages\dsh-purge-022-1.3.0.tgz"
 ```
 
 **方式二：面板一键升级**。已经装过 1.2.x 的，打开插件面板 →「重新检查」→「更新」。
@@ -1207,7 +1213,7 @@ Patch ids, order, display groups and config keys are unchanged. **90 entries in 
 
 ```bash
 dsh plugin --profile desktop add --ignore-scripts \
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz
 ```
 
 Or, if already on 1.2.x: plugin panel → Check again → Update. The update source defaults to

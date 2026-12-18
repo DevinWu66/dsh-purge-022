@@ -1,17 +1,25 @@
-## 未发布 — 2026-12-18
+## v1.3.0 — 2026-12-18
 
-修复 0.3.0-rc.2 桌面版上「无限制模式」组件开关为开、模式下拉却不显示的问题。
+**声明**：`version` → `1.3.0`；`dsh.install.tarball` → `releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz`；`dsh.install.zip` → `archive/refs/tags/v1.3.0.zip`；`engines.dsh` / `dshTarget` / `_compat.host` 仍为 `0.3.0-rc.2`。
 
-### 回退提示词只恢复输入框，不再留在排队队列
+本版承接 `v1.2.24`，修复 0.3.0-rc.2 桌面版上的两个运行时问题。
+
+### 1. 无限制模式重新出现在模式下拉
+
+- **根因**：0.3.0-rc.2 桌面运行时不再随附 `@deepseek-ai/dsh-tool-office`，而 `presets/nolimit/agent.cordis.yml` 仍把 `tool-office` 写成启用行。宿主审计预设时报 `tool-office (@deepseek-ai/dsh-tool-office): never started`，整份预设被判 `registered-broken`；模式下拉只保留 `broken === undefined` 的预设，所以「无限制模式」和派生的「无限制模式 · 子任务」都消失。红队预设不含这一行，因此只有红队模式可见。
+- **模板**：`presets/nolimit/agent.cordis.yml` 保留 `tool-office` 行并设 `disabled: true`；`present` 与 `tool-schedule` 的包在 0.3.0-rc.2 桌面版仍存在，继续启用。
+- **自愈**：`lib/nolimit/index.js` 新增 `disableLegacyOfficeRow()`；`installPreset()` 发现已落盘的旧副本仍启用 `@deepseek-ai/dsh-tool-office` 时就地补 `disabled: true`（已有 `disabled: false` 也会纠正），保留用户其它改动，并继续补齐缺失的 `persona.mjs` / `preset.yml`。`NOLIMIT_PRESET_REFRESH=1` 仍可强制从修复后的模板重铺。
+
+### 2. 回退提示词只恢复输入框，不再留在排队队列
 
 - **现象**：点回退后，退回来的提示词出现在待发队列里；期望只是作为草稿放回输入框，由用户改完再手动发送。
 - **只写草稿**：`client.js` 的回退填充统一走宿主 `setDraft`，不调用 `submit` / `actions.submit`；宿主回合还在收尾（`running === true`）时先等结算再写，已有用户草稿不覆盖，重复定时器也不重复写。
 - **清掉队列残留**：`dropInheritedQueue()` 原来只读旧版 `face.getSnapshot().queue`；0.3.0-rc.2 的待发队列在 `session.projections.faceOf("inbox").getSnapshot()` 的 `next-turn` / `next-step`。现在从新投影读取并逐条 `session.updateQueue(id, { kind: "remove" })`，保留旧快照回退，并在回退打开会话后的多个时点补清，避免提示词留在排队区。
-- **验证**：新增 `tests/verify-rewind-draft.mjs`（vm 假宿主），覆盖 running 等待、只写草稿、submit 次数为 0、已有草稿不覆盖、RC2 inbox 队列清空与旧快照兼容；`verify-rewind-draft: 18 passed, 0 failed`，原 `verify-rc220: 59 passed, 0 failed`。
-- **根因**：0.3.0-rc.2 桌面运行时不再随附 `@deepseek-ai/dsh-tool-office`，而 `presets/nolimit/agent.cordis.yml` 仍把 `tool-office` 写成启用行。宿主审计预设时报 `tool-office (@deepseek-ai/dsh-tool-office): never started`，整份预设被判 `registered-broken`；模式下拉只保留 `broken === undefined` 的预设，所以「无限制模式」和派生的「无限制模式 · 子任务」都消失。红队预设不含这一行，因此只有红队模式可见。
-- **模板**：`presets/nolimit/agent.cordis.yml` 保留 `tool-office` 行并设 `disabled: true`；`present` 与 `tool-schedule` 的包在 0.3.0-rc.2 桌面版仍存在，继续启用。
-- **自愈**：`lib/nolimit/index.js` 新增 `disableLegacyOfficeRow()`；`installPreset()` 发现已落盘的旧副本仍启用 `@deepseek-ai/dsh-tool-office` 时就地补 `disabled: true`（已有 `disabled: false` 也会纠正），保留用户其它改动，并继续补齐缺失的 `persona.mjs` / `preset.yml`。`NOLIMIT_PRESET_REFRESH=1` 仍可强制从修复后的模板重铺。
-- **验证**：`tests/verify-rc220.mjs` 新增模板断言、派生子预设继承禁用断言、旧副本自愈/幂等/无关行保护断言，以及隔离 `DSH_HOME` 下 `installPreset()` 的集成断言；`verify-rc220: 59 passed, 0 failed`。
+
+### 验证
+
+- `verify-rc220: 61 passed, 0 failed`：含 `tool-office` 模板禁用、派生子预设继承禁用、旧副本自愈/幂等/无关行保护、隔离 `DSH_HOME` 下 `installPreset()` 集成断言，以及版本号、tarball/zip 地址与既有 rc.2 补丁断言。
+- `verify-rewind-draft: 18 passed, 0 failed`：vm 假宿主验证 `running` 等待、只写草稿、`submit` 次数为 0、已有草稿不覆盖、RC2 inbox 队列清空与旧快照兼容。
 
 ## v1.2.24 — 2026-12-18
 

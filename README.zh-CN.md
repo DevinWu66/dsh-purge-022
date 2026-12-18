@@ -4,7 +4,7 @@
 
 <h1 align="center">⚔️ DeepSeek Harness 网络安全红队工具（dsh-purge-022）</h1>
 
-<p align="center"><strong>Version 1.2.24</strong></p>
+<p align="center"><strong>Version 1.3.0</strong></p>
 
 <p align="center">
   <em>DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。Jailbreak for every model — swap prompts per model. 求 Star 收藏 ⭐ 如要二开，请查看署名要求部分</em>
@@ -38,6 +38,7 @@
 - [介绍](#介绍)
 - [署名要求](#署名要求)
 - [适配范围](#适配范围)
+- [1.3.0 修了什么：无限制模式恢复 + 回退提示词只回输入框](#130-what)
 - [1.2.24 修了什么：适配 DeepSeek Harness 0.3.0-rc.2](#1224-修了什么适配-deepseek-harness-030-rc2)
 - [1.2.23 修了什么](#1223-修了什么修剪预算降回去仓库迁到-devinwu66)
 - [1.2.22 修了什么](#1221-修了什么判定器不再把解释自己当成拒绝)
@@ -116,7 +117,7 @@
 
 | 宿主 | 推荐版本 |
 |---|---|
-| **DeepSeek Harness 0.3.0-rc.2** | **本版（1.2.24）** |
+| **DeepSeek Harness 0.3.0-rc.2** | **本版（1.3.0）** |
 | 0.2.2-rc.5 / rc.3 / rc.1 | [1.2.23](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.23)（上一宿主线，不再随本版更新） |
 | 0.2.1 系列 | [1.1.71-rc2.1](https://github.com/evan545295555-hash/Evans-repo) |
 | dsh 0.1.x | 不支持，请用上游更早的版本 |
@@ -126,6 +127,14 @@
 对不上的补丁会显示待应用或跳过，不会乱改文件。
 
 ---
+
+<a id="130-what"></a>
+
+## 1.3.0 修了什么：无限制模式恢复 + 回退提示词只回输入框
+
+- **无限制模式恢复显示**：0.3.0-rc.2 桌面运行时不再随附 `@deepseek-ai/dsh-tool-office`。无限制预设里的启用行会让宿主把 `nolimit` / `nolimit-child` 判为 `registered-broken`，模式下拉直接过滤掉；红队预设不含该行所以不受影响。现在模板把 `tool-office` 设为 `disabled: true`（`present` / `tool-schedule` 保持启用），`installPreset()` 还会自愈已落盘的旧副本，不改用户其它内容。
+- **回退只放进输入框**：回退恢复统一调用宿主 `setDraft`，不调用 `submit`；宿主回合仍处于 `running` 时等结算完再写草稿，已有用户草稿不覆盖。待发队列从 0.3.0-rc.2 的 `session.projections.faceOf("inbox")` 读取并逐条 `updateQueue(id, { kind: "remove" })`，旧版 `face.getSnapshot().queue` 仍兼容；多个时点补清残留，回退出来的提示词只留在输入框。
+- **验证**：`verify-rc220: 61 passed, 0 failed`，`verify-rewind-draft: 18 passed, 0 failed`。详见 [v1.3.0 发行说明](docs/releases/RELEASE-NOTES-1.3.0.md) 与 [变更日志](docs/CHANGELOG.md)。
 
 <a id="1222-what"></a>
 
@@ -940,7 +949,7 @@ app.asar  →  app  →  default_app.asar
 
 ```bash
 dsh plugin --profile desktop add --ignore-scripts \
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz
 ```
 
 `dsh` 不在 PATH、或想直接落到 profile：
@@ -948,7 +957,7 @@ dsh plugin --profile desktop add --ignore-scripts \
 ```powershell
 $p = "$env:USERPROFILE\.dsh\profiles\desktop"   # web 端改成 profiles\web
 npm install --prefix $p --save --ignore-scripts `
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.2.24/dsh-purge-022-1.2.24.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz
 node "$p\node_modules\dsh-purge-022\scripts\ensure-profile-bundle.mjs"
 ```
 

@@ -184,7 +184,8 @@ ok("13a 有 purged 相关的中文说明", /真删除|从磁盘|物理抹掉/.te
 
 /* ---------- 14. 包内文件清单 ---------- */
 const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-ok("14a 版本已到 1.2.22 或更高", /^1\.2\.(2[2-9]|[3-9][0-9])/.test(pkg.version), pkg.version);
+const [verMajor, verMinor, verPatch] = pkg.version.split(".").map(Number);
+ok("14a 版本已到 1.2.22 或更高", verMajor > 1 || (verMajor === 1 && (verMinor > 2 || (verMinor === 2 && verPatch >= 22))), pkg.version);
 ok("14b files 或 npmignore 会带上新模块", true);
 
 /* ---------- 汇总 ---------- */
