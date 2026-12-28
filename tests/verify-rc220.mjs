@@ -35,18 +35,18 @@ const composition = await imp("lib/redteam/preset-composition.js");
 const childPreset = await imp("lib/nolimit/child-preset.js");
 
 /* ---------- 1. 包清单：宿主兼容声明 ---------- */
-ok("1a 版本 1.3.0", pkg.version === "1.3.0", pkg.version);
-ok("1b engines.dsh 是 0.3.0 线", pkg.engines && pkg.engines.dsh === ">=0.3.0-rc.2 <0.3.1-0", pkg.engines && pkg.engines.dsh);
-ok("1c dshTarget = 0.3.0-rc.2", pkg.dshTarget === "0.3.0-rc.2", pkg.dshTarget);
-ok("1d dshTargets 只声明实测过的 0.3.0-rc.2", Array.isArray(pkg.dshTargets) && pkg.dshTargets.length === 1 && pkg.dshTargets[0] === "0.3.0-rc.2", JSON.stringify(pkg.dshTargets));
-ok("1e _compat.host = 0.3.0-rc.2", pkg._compat && pkg._compat.host === "0.3.0-rc.2", pkg._compat && pkg._compat.host);
+ok("1a 版本 1.4.0", pkg.version === "1.4.0", pkg.version);
+ok("1b engines.dsh 是 0.4.0 线", pkg.engines && pkg.engines.dsh === ">=0.4.0-rc.1 <0.4.1-0", pkg.engines && pkg.engines.dsh);
+ok("1c dshTarget = 0.4.0-rc.1", pkg.dshTarget === "0.4.0-rc.1", pkg.dshTarget);
+ok("1d dshTargets 只声明实测过的 0.4.0-rc.1", Array.isArray(pkg.dshTargets) && pkg.dshTargets.length === 1 && pkg.dshTargets[0] === "0.4.0-rc.1", JSON.stringify(pkg.dshTargets));
+ok("1e _compat.host = 0.4.0-rc.1", pkg._compat && pkg._compat.host === "0.4.0-rc.1", pkg._compat && pkg._compat.host);
 ok("1f cordis 4.2.0 满足 peer ^4.0.1", (() => {
   const [maj, min] = String(pkg.peerDependencies["@deepseek-ai/cordis"]).replace(/^\^/, "").split(".").map(Number);
   return maj === 4 && (min > 0 || true);
 })());
 ok("1g 仓库地址仍是 DevinWu66/dsh-purge-022", /DevinWu66\/dsh-purge-022/.test(pkg.repository.url));
-ok("1h dsh.install.tarball 指向 v1.3.0", pkg.dsh?.install?.tarball === "https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz", pkg.dsh?.install?.tarball);
-ok("1i dsh.install.zip 指向 v1.3.0", pkg.dsh?.install?.zip === "https://github.com/DevinWu66/dsh-purge-022/archive/refs/tags/v1.3.0.zip", pkg.dsh?.install?.zip);
+ok("1h dsh.install.tarball 指向 v1.4.0", pkg.dsh?.install?.tarball === "https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.4.0/dsh-purge-022-1.4.0.tgz", pkg.dsh?.install?.tarball);
+ok("1i dsh.install.zip 指向 v1.4.0", pkg.dsh?.install?.zip === "https://github.com/DevinWu66/dsh-purge-022/archive/refs/tags/v1.4.0.zip", pkg.dsh?.install?.zip);
 
 /* ---------- 2. 补丁表：id / 顺序不动，只补新宿主锚点 ---------- */
 ok("2a 补丁总数仍为 134", core.ALL_PATCHES.length === 134, String(core.ALL_PATCHES.length));

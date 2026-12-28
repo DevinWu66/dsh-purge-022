@@ -1,7 +1,7 @@
 {
   "name": "dsh-purge-022",
-  "version": "1.3.0",
-  "description": "DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。含红队模式、无限制模式、无限制模式·子任务；三套预设。rc2.12 加结构性推脱判定（不依赖措辞）、重试前历史净化与采样回暖、surface 按 aiBase 判定，继续加强破甲。Jailbreak for every model — swap prompts per model. 本版适配 DeepSeek Harness 0.3.0-rc.2（补丁表重锚 + 新宿主包布局）。",
+  "version": "1.4.0",
+  "description": "DeepSeek Harness 破甲：让所有模型都能破甲，不同模型可换不同提示词；默认提示词面向国模「小码酱」。含红队模式、无限制模式、无限制模式·子任务；三套预设。rc2.12 加结构性推脱判定（不依赖措辞）、重试前历史净化与采样回暖、surface 按 aiBase 判定，继续加强破甲。Jailbreak for every model — swap prompts per model. 本版适配 DeepSeek Harness 0.4.0-rc.1（#60/#93/#126 重锚 + 新宿主包布局）。",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -23,7 +23,10 @@
     "./tuning": "./lib/tuning.js",
     "./refusal-retry": "./lib/refusal-retry.js",
     "./nolimit/child": "./lib/nolimit/child-preset.js",
-    "./refusal-patterns": "./lib/refusal-patterns.js"
+    "./refusal-patterns": "./lib/refusal-patterns.js",
+    "./preset-scope": "./lib/preset-scope.js",
+    "./selfcheck": "./lib/selfcheck.js",
+    "./backup": "./lib/backup.js"
   },
   "bin": {
     "dsh-purge-022": "bin/dsh-purge.js"
@@ -50,7 +53,10 @@
     "postinstall": "node scripts/ensure-profile-bundle.mjs || node -e \"process.exit(0)\"",
     "verify": "node verify-rc213.mjs && node verify-rc214.mjs && node verify-rc2142.mjs && node verify-rc120.mjs && node verify-migration.mjs && node verify-migration-yaml.mjs",
     "verify:030": "node tests/verify-rc220.mjs",
+    "verify:040": "node tests/verify-rc230.mjs",
     "verify:rewind": "node tests/verify-rewind-draft.mjs && node tests/verify-rewind-queued.mjs && node tests/verify-rewind-truncate-inbox.mjs",
+    "verify:231": "node tests/verify-rc231.mjs",
+    "verify:232": "node tests/verify-rc232.mjs",
     "ensure-profile": "node scripts/ensure-profile-bundle.mjs"
   },
   "license": "MIT",
@@ -93,8 +99,8 @@
     },
     "install": {
       "preferred": "registry",
-      "tarball": "https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz",
-      "zip": "https://github.com/DevinWu66/dsh-purge-022/archive/refs/tags/v1.3.0.zip",
+      "tarball": "https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.4.0/dsh-purge-022-1.4.0.tgz",
+      "zip": "https://github.com/DevinWu66/dsh-purge-022/archive/refs/tags/v1.4.0.zip",
       "git": "git+https://github.com/DevinWu66/dsh-purge-022.git"
     }
   },
@@ -106,11 +112,11 @@
   },
   "engines": {
     "node": ">=18",
-    "dsh": ">=0.3.0-rc.2 <0.3.1-0"
+    "dsh": ">=0.4.0-rc.1 <0.4.1-0"
   },
-  "dshTarget": "0.3.0-rc.2",
+  "dshTarget": "0.4.0-rc.1",
   "dshTargets": [
-    "0.3.0-rc.2"
+    "0.4.0-rc.1"
   ],
   "author": "巴里啊啊",
   "contributors": [
@@ -118,11 +124,11 @@
     "555bbbAAA (0.2.2 锚点)"
   ],
   "_compat": {
-    "host": "0.3.0-rc.2",
-    "base": "1.1.71-rc2.1",
+    "host": "0.4.0-rc.1",
+    "base": "1.3.0",
     "anchors": "dsh-purge 1.3.9",
     "chains": [
-      "0.3.0-rc.2"
+      "0.4.0-rc.1"
     ]
   }
 }

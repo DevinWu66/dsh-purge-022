@@ -1,7 +1,39 @@
 #!/usr/bin/env node
 
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import * as core from "../lib/core.js";
 import * as rules from "../lib/rules.js";
+import * as presetScope from "../lib/preset-scope.js";
+import * as selfcheck from "../lib/selfcheck.js";
+import * as backup from "../lib/backup.js";
+
+// 从 profile/node_modules 里的 bin 启动时，按所在 profile 推断桌面 surface，
+// 避免终端里的 CLI 把 npx 缓存里的 @deepseek-ai 当成当前宿主。
+if (!process.env.DSH_SURFACE) {
+  try {
+    const here = decodeURIComponent(new URL(import.meta.url).pathname);
+    if (/[\/]profiles[\/]desktop[\/]node_modules[\/]/i.test(here)) process.env.DSH_SURFACE = "desktop";
+  } catch { /* ignore */ }
+}
+// 终端 CLI 不是 Electron 进程，按插件记录的桌面安装根补出 DSH_BASE，
+// 否则桌面自检会退到 npx 缓存里找宿主。
+if (process.env.DSH_SURFACE === "desktop" && !process.env.DSH_BASE) {
+  try {
+    const home = process.env.DSH_HOME || path.join(os.homedir(), ".dsh");
+    const root = fs.readFileSync(path.join(home, "dsh-purge", "desktop-install.txt"), "utf8").trim();
+    if (root) {
+      for (const cand of [
+        path.join(root, "resources", "app", "dsh", "node_modules", "@deepseek-ai"),
+        path.join(root, "resources", "app", "node_modules", "@deepseek-ai"),
+        path.join(root, "resources", "app.asar.unpacked", "dsh", "node_modules", "@deepseek-ai"),
+      ]) {
+        if (fs.existsSync(path.join(cand, "dsh-agent-instructions", "lib"))) { process.env.DSH_BASE = cand; break; }
+      }
+    }
+  } catch { /* 没有记录时保持原样 */ }
+}
 
 const args = process.argv.slice(2);
 
@@ -36,7 +68,7 @@ function printStatus(state) {
 }
 
 async function main() {
-  const mode = args.find((a) => ["--apply", "--revert", "--uninstall", "--status", "--edit", "--help"].includes(a));
+  const mode = args.find((a) => ["--apply", "--revert", "--uninstall", "--status", "--edit", "--help", "--selfcheck", "--diagnose", "--scope", "--backup", "--backups", "--rollback", "--prune-backups"].includes(a));
 
   if (mode === "--help" || args.includes("-h")) {
     console.log(`dsh-purge 用法:
@@ -45,7 +77,71 @@ async function main() {
   dsh-purge --revert     回滚还原
   dsh-purge --uninstall  卸载插件（已应用则先还原）
   dsh-purge --edit       编辑注入文件 prompt-inject.md
+  dsh-purge --selfcheck  逐层自检（宿主、补丁、应用戳、版本、提示词、预设、范围、备份）
+  dsh-purge --diagnose   待处理补丁的锚点/目标文件/备份诊断
+  dsh-purge --scope [JSON] 查看或保存预设/会话/分层注入范围
+  dsh-purge --backup [label] 创建安装级快照
+  dsh-purge --backups    列出快照
+  dsh-purge --rollback <id> 回滚到指定快照
+  dsh-purge --prune-backups [keep] 只保留最近 N 份快照（默认 12）
   dsh-purge --help       帮助`);
+    return;
+  }
+
+  if (mode === "--selfcheck") {
+    const report = await selfcheck.selfcheck();
+    console.log(selfcheck.formatSelfcheck(report));
+    process.exit(report.ok ? 0 : 1);
+  }
+  if (mode === "--diagnose") {
+    const report = await selfcheck.diagnose();
+    console.log(selfcheck.formatDiagnose(report));
+    process.exit(report.ok ? 0 : 1);
+  }
+  if (mode === "--scope") {
+    const dshHome = core.findDshHome();
+    const idx = args.indexOf("--scope");
+    const raw = args[idx + 1];
+    if (raw && !raw.startsWith("--")) {
+      let patch;
+      try { patch = JSON.parse(raw); } catch (e) { console.error("[ERROR] --scope 需要 JSON，例如 {\"presetMode\":\"allowlist\",\"includePresets\":[\"redteam\"]}"); process.exit(1); }
+      const saved = presetScope.writeScope(patch, dshHome);
+      console.log(JSON.stringify({ ok: true, scope: saved }, null, 2));
+    } else {
+      const scope = presetScope.readScope(dshHome);
+      const presets = await presetScope.listPresets(null, dshHome);
+      console.log(JSON.stringify({ ok: scope.presetMode !== "invalid", scope: presetScope.scopeSummary(scope), error: scope.error || "", presets }, null, 2));
+    }
+    return;
+  }
+  if (mode === "--backup") {
+    const idx = args.indexOf("--backup");
+    const label = args[idx + 1] && !args[idx + 1].startsWith("--") ? args[idx + 1] : "手动快照";
+    const made = await backup.createBackup({ label });
+    console.log(`已创建快照 ${made.id}（${made.bytes} 字节）: ${made.dir}`);
+    return;
+  }
+  if (mode === "--backups") {
+    const status = backup.backupStatus();
+    console.log(`备份目录: ${status.dir}（${status.count} 份）`);
+    for (const b of status.backups) {
+      console.log(`  ${b.id}  ${b.kind.padEnd(10)}  v${b.version || "?"}  ${b.label || ""}  host=${b.host_files} plugin=${b.has_plugin ? b.plugin_version || "yes" : "no"}  ${b.bytes}B`);
+    }
+    return;
+  }
+  if (mode === "--rollback") {
+    const idx = args.indexOf("--rollback");
+    const id = args[idx + 1];
+    if (!id || id.startsWith("--")) { console.error("[ERROR] --rollback 需要备份 id"); process.exit(1); }
+    const result = await backup.restoreBackup(id);
+    console.log(JSON.stringify(result, null, 2));
+    process.exit(result.ok ? 0 : 1);
+  }
+  if (mode === "--prune-backups") {
+    const idx = args.indexOf("--prune-backups");
+    const n = Number(args[idx + 1]);
+    const removed = backup.pruneBackups(undefined, Number.isFinite(n) && n > 0 ? n : backup.DEFAULT_KEEP);
+    console.log(`已清理 ${removed.length} 份旧快照${removed.length ? "：" + removed.join(", ") : ""}`);
     return;
   }
 
@@ -64,6 +160,9 @@ async function main() {
       console.log("[ERROR] 提示词和规则集都是空的，必须先添加提示词");
       process.exit(1);
     }
+    let autoBackup = null;
+    try { autoBackup = await backup.createBackup({ kind: "apply", label: "应用前自动快照", dshHome: state.dsh_home, aiBase: state.ai_base }); } catch (e) { console.log("  ⚠ 自动快照失败: " + String(e && e.message ? e.message : e)); }
+    if (autoBackup) console.log(`  应用前快照: ${autoBackup.id}`);
     const { hosts, report } = await core.applyPatchesAllHosts(core.ALL_PATCHES, {
       preserveClientBundles: false,
       forApply: true,

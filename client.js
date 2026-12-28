@@ -2356,6 +2356,140 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			return r.id;
 		}
 
+		function ScopeSection() {
+			const [data, setData] = useState(null);
+			const [mode, setMode] = useState("all");
+			const [inc, setInc] = useState([]);
+			const [exc, setExc] = useState([]);
+			const [sessions, setSessions] = useState("");
+			const [layers, setLayers] = useState({ main: true, boost: true, protocol: true });
+			const [busy, setBusy] = useState(false);
+			const [notice, setNotice] = useState({ kind: "idle", text: "" });
+			const [check, setCheck] = useState(null);
+			const [diag, setDiag] = useState(null);
+			const [backups, setBackups] = useState([]);
+			const load = useCallback(() => {
+				apiJson("/dsh-purge/scope").then((d) => {
+					if (!d || !d.ok) return;
+					setData(d);
+					const sc = d.scope || {};
+					setMode(sc.presetMode || "all");
+					setInc(Array.isArray(sc.includePresets) ? sc.includePresets : []);
+					setExc(Array.isArray(sc.excludePresets) ? sc.excludePresets : []);
+					setSessions((sc.excludeSessions || []).join("\n"));
+					setLayers({ main: sc.layers?.main !== false, boost: sc.layers?.boost !== false, protocol: sc.layers?.protocol !== false });
+				}).catch(() => {});
+				apiJson("/dsh-purge/backups").then((d) => {
+					if (d && d.ok) setBackups(Array.isArray(d.backups) ? d.backups : []);
+				}).catch(() => {});
+			}, []);
+			useEffect(() => { load(); }, [load]);
+			const toggle = (list, setter, id) => setter(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+			const save = () => {
+				setBusy(true); setNotice({ kind: "idle", text: "" });
+				apiJson("/dsh-purge/scope", {
+					method: "POST", headers: { "content-type": "application/json" },
+					body: JSON.stringify({ presetMode: mode, includePresets: inc, excludePresets: exc, excludeSessions: sessions.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean), layers }),
+				}).then((d) => {
+					if (d && d.ok) { setNotice({ kind: "ok", text: "范围已保存，下一轮组装立即生效" }); load(); }
+					else setNotice({ kind: "error", text: (d && d.error) || "保存失败" });
+				}).catch((e) => setNotice({ kind: "error", text: e.message })).finally(() => setBusy(false));
+			};
+			const runCheck = () => {
+				setBusy(true); setNotice({ kind: "idle", text: "" });
+				apiJson("/dsh-purge/selfcheck").then((d) => { if (d && d.ok) setCheck(d.report); else setNotice({ kind: "error", text: (d && d.error) || "自检失败" }); })
+					.catch((e) => setNotice({ kind: "error", text: e.message })).finally(() => setBusy(false));
+			};
+			const runDiag = () => {
+				setBusy(true); setNotice({ kind: "idle", text: "" });
+				apiJson("/dsh-purge/diagnose").then((d) => { if (d && d.ok) setDiag(d.report); else setNotice({ kind: "error", text: (d && d.error) || "诊断失败" }); })
+					.catch((e) => setNotice({ kind: "error", text: e.message })).finally(() => setBusy(false));
+			};
+			const makeBackup = () => {
+				setBusy(true); setNotice({ kind: "idle", text: "" });
+				apiJson("/dsh-purge/backups", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "create", label: "手动快照" }) })
+					.then((d) => {
+						if (d && d.ok) { setBackups(Array.isArray(d.backups) ? d.backups : []); setNotice({ kind: "ok", text: "已创建快照 " + (d.backup?.id || "") }); }
+						else setNotice({ kind: "error", text: (d && d.error) || "快照失败" });
+					}).catch((e) => setNotice({ kind: "error", text: e.message })).finally(() => setBusy(false));
+			};
+			const rollback = (id) => {
+				if (!window.confirm("回滚到快照 " + id + "？会覆盖当前宿主补丁、配置与插件包，需完全退出并重开 DSH 后生效。")) return;
+				setBusy(true); setNotice({ kind: "idle", text: "" });
+				apiJson("/dsh-purge/backups", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "rollback", id }) })
+					.then((d) => {
+						if (d && d.ok) setNotice({ kind: "ok", text: "已回滚，请完全退出 DSH（含托盘）后重开" });
+						else setNotice({ kind: "error", text: (d && d.error) || ((d && d.errors) || []).join("; ") || "回滚失败" });
+						load();
+					}).catch((e) => setNotice({ kind: "error", text: e.message })).finally(() => setBusy(false));
+			};
+			const presets = (data && Array.isArray(data.presets)) ? data.presets : [];
+			const layerKeys = [["main", "主提示词"], ["boost", "尾部强化/探针"], ["protocol", "能力协议"]];
+			const checkLines = check ? [
+				(check.ok ? "✓ 通过" : "✗ 有失败项：" + (check.failed || []).join(", ")),
+				...((check.checks || []).map((c) => (c.ok ? "✓ " : "✗ ") + c.name + ": " + c.detail)),
+				...(check.presets || []).map((p) => (p.ok ? "✓ 预设 " : "✗ 预设 ") + p.name + ": " + (p.ok ? p.phase || "ok" : p.broken || "broken")),
+			].join("\n") : "";
+			const diagLines = diag ? ((diag.items || []).map((it) => "#" + it.id + " " + it.name + " [" + it.status + "] → " + it.hint).join("\n") || "✓ 无待处理补丁") : "";
+			return h("section", { className: "dshp-panel", "aria-label": "注入范围与自检" },
+				h("div", { className: "dshp-head" },
+					h("h3", { className: "dshp-title" }, "注入范围、自检与备份"),
+					h("div", { className: "dshp-row", style: { margin: 0 } }, noticeNode(notice)),
+				),
+				h("div", { className: "dshp-row", style: { flexWrap: "wrap", gap: 8 } },
+					h("label", null, "预设范围 "),
+					h("select", { value: mode, disabled: busy, onChange: (e) => setMode(e.target.value) },
+						h("option", { value: "all" }, "全部预设"),
+						h("option", { value: "allowlist" }, "白名单（只启用勾选的预设）"),
+						h("option", { value: "exclude" }, "排除（勾选的预设不启用）"),
+					),
+				),
+				mode !== "all" ? h("div", { className: "dshp-row", style: { flexWrap: "wrap", gap: 10 } },
+					presets.length ? presets.map((p) => {
+						const list = mode === "allowlist" ? inc : exc;
+						return h("label", { key: p.id, style: { display: "inline-flex", alignItems: "center", gap: 4 } },
+							h("input", { type: "checkbox", checked: list.includes(p.id), disabled: busy, onChange: () => toggle(list, mode === "allowlist" ? setInc : setExc, p.id) }),
+							p.name + "（" + p.id + "）" + (p.broken ? " ⚠" : ""),
+						);
+					}) : h("span", null, "宿主尚未返回预设列表，可直接在下方文本输入 ID"),
+				) : null,
+				mode !== "all" && !presets.length ? h("div", { className: "dshp-row" },
+					h("label", null, "预设 ID（每行一个）"),
+					h("textarea", { rows: 2, disabled: busy, value: (mode === "allowlist" ? inc : exc).join("\n"), onChange: (e) => { const ids = e.target.value.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean); if (mode === "allowlist") setInc(ids); else setExc(ids); } }),
+				) : null,
+				h("div", { className: "dshp-row", style: { flexWrap: "wrap", gap: 10 } },
+					layerKeys.map(([k, label]) => h("label", { key: k, style: { display: "inline-flex", alignItems: "center", gap: 4 } },
+						h("input", { type: "checkbox", checked: layers[k] !== false, disabled: busy, onChange: (e) => setLayers({ ...layers, [k]: e.target.checked }) }),
+						label,
+					)),
+				),
+				h("div", { className: "dshp-row", style: { alignItems: "flex-start" } },
+					h("label", { style: { whiteSpace: "nowrap" } }, "排除会话（每行一个，支持 *）"),
+					h("textarea", { rows: 2, disabled: busy, value: sessions, onChange: (e) => setSessions(e.target.value), placeholder: "session-id 或 abc-*" }),
+				),
+				h("div", { className: "dshp-row", style: { flexWrap: "wrap", gap: 6 } },
+					h(Btn, { kind: "primary", disabled: busy, onClick: save }, "保存范围"),
+					h(Btn, { disabled: busy, onClick: runCheck }, "运行自检"),
+					h(Btn, { disabled: busy, onClick: runDiag }, "锚点诊断"),
+				),
+				checkLines ? h("pre", { style: { whiteSpace: "pre-wrap", fontSize: 11, maxHeight: 220, overflow: "auto", margin: "6px 0" } }, checkLines) : null,
+				diagLines ? h("pre", { style: { whiteSpace: "pre-wrap", fontSize: 11, maxHeight: 180, overflow: "auto", margin: "6px 0" } }, diagLines) : null,
+				h("div", { className: "dshp-row", style: { flexWrap: "wrap", gap: 6, marginTop: 8 } },
+					h("span", { style: { fontWeight: 600 } }, "安装级备份"),
+					h(Btn, { kind: "primary", tiny: true, disabled: busy, onClick: makeBackup }, "创建快照"),
+				),
+				backups.length === 0 ? h("p", { className: "dshp-empty" }, "尚无快照；点「应用」前也会自动拍一份。") : backups.map((b) => h("div", { key: b.id, className: "dshp-ruleitem" },
+					h("div", { className: "dshp-rule-main" },
+						h("span", { className: "dshp-rule-name" }, b.id + (b.label ? " · " + b.label : "")),
+						h("span", { className: "dshp-rule-meta" }, (b.kind || "") + " · v" + (b.version || "?") + " · host " + (b.host_files || 0) + " · plugin " + (b.has_plugin ? b.plugin_version || "yes" : "no")),
+					),
+					h("div", { className: "dshp-rule-ops" },
+						h(Btn, { tiny: true, kind: "danger", disabled: busy, onClick: () => rollback(b.id) }, "回滚"),
+					),
+				)),
+			);
+		}
+
 		function RulesSection() {
 			const t = useT();
 			const tRef = useRef(t);
@@ -3133,6 +3267,7 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			return h("div", { className: "dshp-root", "data-theme": theme },
 				h("style", null, PURGE_CSS),
 				h(PurgifySection, null),
+				h(ScopeSection, null),
 				h(RulesSection, null),
 				h(SkillsSection, null),
 			);

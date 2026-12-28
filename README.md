@@ -1,12 +1,12 @@
-# dsh-purge-022 1.3.0 — DeepSeek Harness 0.3.0-rc.2 适配分支
+# dsh-purge-022 1.4.0 — DeepSeek Harness 0.4.0-rc.1 适配分支
 
-[![DSH target](https://img.shields.io/badge/DeepSeek%20Harness-0.3.0--rc.2-4f46e5)](https://github.com/DevinWu66/dsh-purge-022)
-[![version](https://img.shields.io/badge/version-1.3.0-16a34a)](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.3.0)
-[![patches](https://img.shields.io/badge/patches-134%20in%20table-0ea5e9)](docs/COMPAT-0.3.0.md)
+[![DSH target](https://img.shields.io/badge/DeepSeek%20Harness-0.4.0--rc.1-4f46e5)](https://github.com/DevinWu66/dsh-purge-022)
+[![version](https://img.shields.io/badge/version-1.4.0-16a34a)](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.4.0)
+[![patches](https://img.shields.io/badge/patches-134%20in%20table-0ea5e9)](docs/COMPAT-0.4.0.md)
 [![license](https://img.shields.io/badge/license-MIT-a3a3a3)](LICENSE)
 [![base](https://img.shields.io/badge/base-1.1.71--rc2.1-6b7280)](https://github.com/evan545295555-hash/Evans-repo)
 
-[中文](#中文) · [English](#english) · [变更日志](docs/CHANGELOG.md) · [0.3.0 适配说明](docs/COMPAT-0.3.0.md) · [0.2.2 适配说明](docs/COMPAT-0.2.2.md) · [1.3.0 发行说明](docs/releases/RELEASE-NOTES-1.3.0.md)
+[中文](#中文) · [English](#english) · [变更日志](docs/CHANGELOG.md) · [0.4.0 适配说明](docs/COMPAT-0.4.0.md) · [0.3.0 适配说明](docs/COMPAT-0.3.0.md) · [0.2.2 适配说明](docs/COMPAT-0.2.2.md) · [1.4.0 发行说明](docs/releases/RELEASE-NOTES-1.4.0.md)
 
 > **更新源**：`DevinWu66/dsh-purge-022`，仓库与 Release 均已上线可用。
 > 原 `devin667` 账号被 GitHub 停用（仓库与 Release 全部对外 404），项目已整体迁到新账号，
@@ -19,7 +19,7 @@
 
 ## 中文
 
-`dsh-purge 1.1.71` 的一个分支：1.2.24 起把补丁表对齐到 **DeepSeek Harness 0.3.0-rc.2**。此前的 0.2.2 系列（1.2.23）请用 tag `v1.2.23`；两个宿主线的补丁锚点互不通用，不要混装。
+`dsh-purge 1.1.71` 的一个分支：1.4.0 起把补丁表对齐到 **DeepSeek Harness 0.4.0-rc.1**。0.3.0 系列请用 tag `v1.3.0`，0.2.2 系列（1.2.23）请用 tag `v1.2.23`；各宿主线的补丁锚点互不通用，不要混装。
 
 功能、配置项、展示分组、面板与上游一致。
 
@@ -27,13 +27,32 @@
 
 | 宿主 | 推荐版本 |
 |---|---|
-| **0.3.0-rc.2** | **本版（1.3.0）** |
-| 0.2.2-rc.5 / rc.3 / rc.1 | [1.2.23](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.23)（上一宿主线，不再随本版更新） |
+| **0.4.0-rc.1** | **本版（1.4.0）** |
+| 0.3.0-rc.2 | [1.3.0](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.3.0)（上一宿主线，不再随本版更新） |
+| 0.2.2-rc.5 / rc.3 / rc.1 | [1.2.23](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.23)（更早宿主线） |
 | 0.2.1 系列 | [1.1.71-rc2.1](https://github.com/evan545295555-hash/Evans-repo) |
 
-补丁层沿用「只追加、不替换」：1.2.24 新增 `lib/compat-0.3.0.js`，对 0.3.0-rc.2 上仍能命中的 104 条原样保留，只重写对不上的 13 条并补上新包路径。`engines.dsh` 限定 `>=0.3.0-rc.2 <0.3.1-0`。
+补丁层沿用「只追加、不替换」：1.4.0 新增 `lib/compat-0.4.0.js`，对 0.4.0-rc.1 上仍能命中的 121 条原样保留，只重锚对不上的 `#60 #93 #126`。`engines.dsh` 限定 `>=0.4.0-rc.1 <0.4.1-0`。
 
-详见 [0.3.0 适配说明](docs/COMPAT-0.3.0.md)。
+详见 [0.4.0 适配说明](docs/COMPAT-0.4.0.md)。
+
+### 1.4.0 修了什么：适配 DeepSeek Harness 0.4.0-rc.1
+
+- **兼容声明**：`engines.dsh` → `>=0.4.0-rc.1 <0.4.1-0`，`dshTarget` / `dshTargets` / `_compat.host` → `0.4.0-rc.1`。
+- **`#60` run_code 审批文案**：0.4.0 把沙箱加宽参数描述搬进 `dsh-sandbox` 的 `ESCALATION_SCHEMA_FIELDS.program`，并改写了 `escalationGuidance`、新增 `remoteDenialGuidance`；补丁表把落点扩到 `escalation` 并追加新措辞锚点。
+- **`#93` 主进程退出日志**：桌面壳 `claimDesktopSingleInstance(app, () => {` 改成 `(data) => {`，重锚后照旧插入退出追踪代码。
+- **`#126` 压缩阈值**：0.4.0 的 `dsh-compaction-basic` 默认阈值从 `.8` 改成 `.9`，追加 `.9 → .95` 锚点；保留比例仍由原锚点 `.16 → .5` 处理。
+- **`#104` workflow 上限**：0.4.0 整包移除了 `dsh-tool-workflow` / `dsh-workflow*`，该条自然为 `na`（不是锚点失效）。
+- **验证**：在 0.4.0-rc.1 解包宿主副本上实测 **124 applied / 10 na / 0 pending / 0 skipped**，二次应用 `already 124`，85 个被改文件（75 JS + 10 YAML）语法与解析全过；新增 `tests/verify-rc230.mjs` 49 项全过。详见 [v1.4.0 发行说明](docs/releases/RELEASE-NOTES-1.4.0.md) 与 [变更日志](docs/CHANGELOG.md)。
+
+### 1.4.0 追加能力：注入范围、自检诊断与安装级备份（2026-12-29）
+
+- **预设白名单与按会话/按层隔离**：新增 `lib/preset-scope.js`，配置存在 `$DSH_HOME/dsh-purge/preset-scope.json`。`presetMode` 支持 `all` / `allowlist` / `exclude`：白名单模式下只有勾选的预设 ID 启用注入，未选、新建或无法识别的预设默认关闭；`excludeSessions` 支持精确 ID 与 `*` 通配符；`layers.main` / `layers.boost` / `layers.protocol` 可分别关闭主提示词（含锚点）、尾部强化/探针、能力协议。范围在每轮组装时读取，保存后下一轮立即生效；配置文件损坏按 `invalid` 关闭全部注入。设置页新增「注入范围、自检与备份」面板。
+- **自检与诊断**：新增 `lib/selfcheck.js`，逐层检查宿主定位、磁盘补丁计数、宿主清洗标记、`applied.json`、进程加载版本与 profile 安装版本、提示词文件、预设注册状态、范围配置与快照；锚点诊断对 pending / unmatched / missing_file 补丁列出目标文件、锚点是否仍在、`.dshpurge.bak` 是否存在及处理提示。
+- **安装级备份与回滚**：新增 `lib/backup.js`，快照保存在 `$DSH_HOME/dsh-purge/backups/<id>/`，包含宿主补丁目标文件、提示词/调参/范围/拒答规则配置、规则目录、profile 清单（package.json、pnpm-lock.yaml、cordis.patch.yml、pnpm-workspace.yaml）以及当前 `node_modules/dsh-purge-022` 插件包。面板点「应用」或 CLI `--apply` 前自动创建 `apply` 快照；回滚前默认再拍 `pre-rollback` 安全快照，默认保留最近 12 份。回滚后需完全退出并重开 DSH 才加载还原后的宿主文件与插件包。
+- **CLI**：新增 `--selfcheck`、`--diagnose`、`--scope [JSON]`、`--backup [label]`、`--backups`、`--rollback <id>`、`--prune-backups [keep]`。
+- **HTTP**：新增 `GET/POST /dsh-purge/scope`、`GET /dsh-purge/selfcheck`、`GET /dsh-purge/diagnose`、`GET/POST /dsh-purge/backups`（`op: create | rollback | prune | list`）。
+- **测试**：新增 `tests/verify-rc232.mjs`（20 passed）；`verify-rc231` 44、`verify-rc230` 53、`verify-rc220` 61、`verify-rc216` 64、`verify-rc215` 64、`verify-rc213` 26、`verify-rc214` 6、`verify-rc2142` 9、`verify-rc120` 22、`verify-migration` 21、`verify-migration-yaml` 8、`verify-pack`、`verify-rc219` 48、三项 rewind 测试全部通过。
 
 ### 1.3.0 修了什么：无限制模式恢复 + 回退根除幽灵消息
 
@@ -644,7 +663,7 @@ repo:  DevinWu66/dsh-purge-022  override:false
 
 ```bash
 dsh plugin --profile desktop add --ignore-scripts \
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.4.0/dsh-purge-022-1.4.0.tgz
 ```
 
 本地文件同理：
@@ -652,7 +671,7 @@ dsh plugin --profile desktop add --ignore-scripts \
 ```powershell
 $p = "$env:USERPROFILE\.dsh\profiles\desktop"
 npm install --prefix $p --save --ignore-scripts `
-  "$p\.local-packages\dsh-purge-022-1.3.0.tgz"
+  "$p\.local-packages\dsh-purge-022-1.4.0.tgz"
 ```
 
 **方式二：面板一键升级**。已经装过 1.2.x 的，打开插件面板 →「重新检查」→「更新」。
@@ -743,7 +762,7 @@ verify-rc216          64 passed    更新源 / 假报已最新 / 两种包名 / 
 
 ## English
 
-A fork of `dsh-purge 1.1.71` that aligns the patch table with **DeepSeek Harness 0.2.2**, and fixes a few link-level defects that made patches land on disk without ever running.
+A fork of `dsh-purge 1.1.71` that aligns the patch table with **DeepSeek Harness 0.4.0-rc.1** (1.4.0). The 0.3.0 line lives at tag `v1.3.0`; the 0.2.2 line at `v1.2.23`.
 
 Same patch ids, same order, same display groups, same config keys as upstream.
 
@@ -751,9 +770,12 @@ Same patch ids, same order, same display groups, same config keys as upstream.
 
 | Host | Use |
 |---|---|
-| **0.2.2-rc.5** | **this release (1.2.8)** |
-| 0.2.2-rc.3 / rc.1 | 1.2.1 (backward compatible) |
+| **0.4.0-rc.1** | **this release (1.4.0)** |
+| 0.3.0-rc.2 | [1.3.0](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.3.0) |
+| 0.2.2-rc.5 / rc.3 / rc.1 | [1.2.23](https://github.com/DevinWu66/dsh-purge-022/releases/tag/v1.2.23) |
 | 0.2.1 series | [1.1.71-rc2.1](https://github.com/evan545295555-hash/Evans-repo) |
+
+The compat layer is **append-only**: `lib/compat-0.4.0.js` re-anchors only `#60 #93 #126` for 0.4.0-rc.1; the other 121 applicable patches match unchanged. See [COMPAT-0.4.0.md](docs/COMPAT-0.4.0.md).
 
 The compat layer is **append-only**: new anchors go to the end of the existing `replacements` array. On an older host the original anchor matches first and the new ones are skipped silently — one package behaves identically across rc releases.
 
@@ -1213,7 +1235,7 @@ Patch ids, order, display groups and config keys are unchanged. **90 entries in 
 
 ```bash
 dsh plugin --profile desktop add --ignore-scripts \
-  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz
+  https://github.com/DevinWu66/dsh-purge-022/releases/download/v1.4.0/dsh-purge-022-1.4.0.tgz
 ```
 
 Or, if already on 1.2.x: plugin panel → Check again → Update. The update source defaults to

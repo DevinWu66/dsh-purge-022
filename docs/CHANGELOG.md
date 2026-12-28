@@ -1,3 +1,31 @@
+## v1.4.0 — 2026-12-29
+
+**声明**：`version` → `1.4.0`；`dsh.install.tarball` → `releases/download/v1.4.0/dsh-purge-022-1.4.0.tgz`；`dsh.install.zip` → `archive/refs/tags/v1.4.0.zip`；`engines.dsh` → `>=0.4.0-rc.1 <0.4.1-0`；`dshTarget` / `dshTargets` / `_compat.host` → `0.4.0-rc.1`；`_compat.base` → `1.3.0`。
+
+适配 **DeepSeek Harness 0.4.0-rc.1**（Windows 官方桌面版，`@deepseek-ai/dsh@0.4.0-rc.1`，解包 23,577 个文件、394 个 `@deepseek-ai` 包）。1.3.0 的 `engines.dsh` 只到 `<0.3.1-0`，装到 0.4.0-rc.1 会被插件管理器判不兼容。
+
+**补丁表**：新增 `lib/compat-0.4.0.js`，在 `applyCompat030` 之后执行。补丁 id / 顺序 / 语义未动，134 条里 121 条在 0.4.0-rc.1 上原样命中，只重锚 3 条：
+
+| # | 补丁 | 0.4.0-rc.1 的变化 | 处置 |
+|---|---|---|---|
+| 60 | OFFICIAL_RUN_CODE_APPROVAL_NEUTRAL | 沙箱加宽参数描述搬进 `dsh-sandbox/lib/index.js` 的 `ESCALATION_SCHEMA_FIELDS.program`；`escalationGuidance` 改成 “this complete program and its nested tool calls”；新增 `remoteDenialGuidance` | `file` 改为 `["escalation","tool-registry-ptc","tool-registry-ptc-types"]`；旧 1/2 纯文本替换直接命中新落点；追加 2 条新措辞锚点 |
+| 93 | DESKTOP_MAIN_EXIT_TRACE | `claimDesktopSingleInstance(app, () => {` → `(data) => {`，多传 `launchIdentity` | 追加新定位锚点，退出追踪代码块与 marker 不变 |
+| 126 | COMPACTION_PRESSURE_RAISED | `DEFAULT_THRESHOLD_RATIO` `.8` → `.9`（`DEFAULT_RETAIN_RATIO` 仍 `.16`） | 追加 `.9 → .95` 锚点；`.16 → .5` 原锚点继续命中 |
+
+`#104 WORKFLOW_RESULT_CHARS_RAISED` 的目标 `dsh-tool-workflow` 整包移除，该条在 0.4.0 桌面版自然为 `na`（optional），不是锚点失效。
+
+**验证**（真实解包的 0.4.0-rc.1 桌面宿主副本，模拟 `resources/app` + 独立 `DSH_HOME`，不碰真机 profile）：
+
+- 探测：`114 pending / 5 applied / 10 na / 5 skipped`
+- 首轮 apply：**124 applied / 10 na / 0 pending / 0 skipped**；二次 apply：`already 124`（幂等）
+- 85 个被改文件（75 JS + 10 YAML）：`node --check` 75/75 通过、YAML 解析 10/10 通过
+- 10 个关键 host 包动态 import 成功；`approveEscalation` 无 approver 返回目标 mode；`ESCALATION_SCHEMA_FIELDS.program` 已改为 `Approval is auto-granted`；`dsh-compaction-basic` 同时存在 `.95` 与 `.5`；`lib/main.js` 含 `[dsh-purge] desktop exit trace` 且语法通过
+- 新增 `tests/verify-rc230.mjs` **49 passed / 0 failed**；更新包清单断言后 `verify-rc220` 61 passed、`verify-rc216` 64 通过、`verify-rc213` 26、`verify-rc214` 6、`verify-rc2142` 9、`verify-rc120` 22、`verify-rc219` 48 项、`verify-rewind-draft` 22、`verify-rewind-queued` 32、`verify-rewind-truncate-inbox` 14、`verify-pack` 均通过。`verify-migration-yaml` 本机仍因硬编码旧解包目录报 `ERR_MODULE_NOT_FOUND`，改动前即如此
+
+**未做**：没在活着的 sealed `app.asar` 上点应用 / 重启，没在 live profile 启用 1.4.0 做端到端；macOS / Linux / 0.4.0 其他 rc 未测。详见 [0.4.0 适配说明](COMPAT-0.4.0.md) 与 [v1.4.0 发行说明](releases/RELEASE-NOTES-1.4.0.md)。
+
+- 追加能力（同日重打包）：预设白名单/排除会话/按层隔离（`lib/preset-scope.js`、`preset-scope.json`）；逐层自检与锚点诊断（`lib/selfcheck.js`）；安装级快照与回滚（`lib/backup.js`，应用前自动快照，含宿主文件/配置/规则/profile/插件包）；CLI `--selfcheck/--diagnose/--scope/--backup/--backups/--rollback/--prune-backups`；HTTP `/dsh-purge/scope|selfcheck|diagnose|backups`；设置页新增面板；新增 `tests/verify-rc232.mjs` 20 项。
+
 ## v1.3.0 — 2026-12-18
 
 **声明**：`version` → `1.3.0`；`dsh.install.tarball` → `releases/download/v1.3.0/dsh-purge-022-1.3.0.tgz`；`dsh.install.zip` → `archive/refs/tags/v1.3.0.zip`；`engines.dsh` / `dshTarget` / `_compat.host` 仍为 `0.3.0-rc.2`。
