@@ -2,7 +2,7 @@
 
 **2026-12-29 · 适配 DeepSeek Harness 0.4.0-rc.1**
 
-适用宿主：**DeepSeek Harness 0.4.0-rc.1**（`engines.dsh`: `>=0.4.0-rc.1 <0.4.1-0`）。本版承接 `v1.3.0`，只做宿主适配，不改功能、不改配置项、不改补丁语义。
+适用宿主：**DeepSeek Harness 0.4.0-rc.1**（`engines.dsh`: `>=0.4.0-rc.1 <0.4.1-0`）。本版承接 `v1.3.0`，完成 0.4.0-rc.1 宿主适配，并追加预设兼容、拒答重试增强、预设范围隔离、自检诊断与安装级备份回滚；原有补丁语义保持不变。
 
 ## 修了什么
 
@@ -30,7 +30,7 @@
 ### 3. 文档与测试
 
 - 新增 [`docs/COMPAT-0.4.0.md`](../COMPAT-0.4.0.md)：逐条根因、新旧锚点、验证数据与边界。
-- 新增 `tests/verify-rc230.mjs`（49 项）：包清单、`compat-0.4.0.js` 接线、补丁表断言、0.4.0-rc.1 宿主锚点命中（有解包宿主时自动跑，可用 `DSH040_HOST` 指定 `@deepseek-ai` 目录）。
+- 新增 `tests/verify-rc230.mjs`（53 项）：包清单、`compat-0.4.0.js` 接线、补丁表断言、0.4.0-rc.1 宿主锚点命中（有解包宿主时自动跑，可用 `DSH040_HOST` 指定 `@deepseek-ai` 目录）。
 - `tests/verify-rc216.mjs`、`tests/verify-rc220.mjs` 里写死旧版本号的包清单断言同步到 1.4.0 / 0.4.0-rc.1。
 
 ## 验证
@@ -43,10 +43,10 @@
 - 85 个被改文件（75 JS + 10 YAML）：`node --check` 75/75 通过、YAML 解析 10/10 通过
 - 10 个关键 host 包动态 import 成功
 - 行为抽查：`approveEscalation` 无 approver 时返回目标 mode；`ESCALATION_SCHEMA_FIELDS.program` 两段 description 已变为 `Approval is auto-granted`；`dsh-compaction-basic` 同时存在 `DEFAULT_THRESHOLD_RATIO = .95` 与 `DEFAULT_RETAIN_RATIO = .5`；`lib/main.js` 含 `[dsh-purge] desktop exit trace` 且语法通过
-- 测试：`verify-rc230: 49 passed`、`verify-rc220: 61 passed`、`verify-rc216: 64 通过`、`verify-rc213` 26、`verify-rc214` 6、`verify-rc2142` 9、`verify-rc120` 22、`verify-rc219` 48 项、`verify-rewind-draft` 22、`verify-rewind-queued` 32、`verify-rewind-truncate-inbox` 14、`verify-pack` 通过
+- 测试：`verify-rc230: 53 passed`、`verify-rc220: 61 passed`、`verify-rc216: 64 通过`、`verify-rc213` 26、`verify-rc214` 6、`verify-rc2142` 9、`verify-rc120` 22、`verify-rc219` 48 项、`verify-rewind-draft` 22、`verify-rewind-queued` 32、`verify-rewind-truncate-inbox` 14、`verify-pack` 通过
 - `verify-migration-yaml` 本机因硬编码 `D:\DSH_DESKTOP\resources\app\dsh\node_modules\yaml`（本机为 sealed `app.asar`）报 `ERR_MODULE_NOT_FOUND`，改动前即如此，与本次无关
 
-**未做**：没有在活着的 sealed `D:\DSH_DESKTOP\resources\app.asar` 上点「应用」并重启；没有在 live profile 启用 1.4.0 做端到端；macOS / Linux / 0.4.0 其他 rc 与正式版未测。详见 [适配说明](../COMPAT-0.4.0.md)。
+**真机复测（后续）**：已在官方 0.4.0-rc.1 桌面端重启后验证：进程与安装版本均为 1.4.0，补丁 0 pending，三套预设注册成功，`--selfcheck` 通过。macOS / Linux / 0.4.0 其他 rc 与正式版未测。详见 [适配说明](../COMPAT-0.4.0.md)。
 
 ## 版本与安装
 
